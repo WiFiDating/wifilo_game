@@ -1,0 +1,13 @@
+{
+  "act": 1,
+  "title": "Das Gewebe",
+  "levels": [
+    { "id": 1, "size": 3, "title": "Erwachen", "nodes": 2, "blocks": 0, "special": "tutorial" },
+    { "id": 2, "size": 3, "title": "Der schmale Pfad", "nodes": 2, "blocks": 2 },
+    { "id": 3, "size": 4, "title": "Zwei Lichter", "nodes": 4, "blocks": 0 },
+    { "id": 4, "size": 4, "title": "Der Nebelzug", "nodes": 4, "blocks": 0, "special": "fog-light" },
+    { "id": 5, "size": 4, "title": "Das Sternennetz", "nodes": 2, "blocks": 3, "special": "template" },
+    { "id": 6, "size": 5, "title": "Die Schattenwurzel", "nodes": 2, "blocks": 4 },
+    { "id": 7, "size": 5, "title": "Das Herz der Zone", "nodes": 4, "blocks": 1, "special": "weave-knot" }
+  ]
+}
