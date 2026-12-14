@@ -12,11 +12,11 @@
       --cyan: #6fd0ff;
       --gold: #ffd166;
       --text-main: #eef2ff;
-      --text-dim: rgba(238, 242, 255, 0.68);
-      --glass: rgba(10, 13, 36, 0.72);
+      --text-dim: rgba(238, 242, 255, 0.72);
+      --glass: rgba(8, 11, 30, 0.78);
       --border: rgba(255, 255, 255, 0.14);
       --safe-top: env(safe-area-inset-top, 12px);
-      --safe-bottom: env(safe-area-inset-bottom, 12px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
       --safe-left: env(safe-area-inset-left, 12px);
       --safe-right: env(safe-area-inset-right, 12px);
     }
@@ -31,8 +31,11 @@
     html, body {
       margin: 0;
       padding: 0;
-      width: 100%;
-      height: 100%;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      min-height: -webkit-fill-available;
       overflow: hidden;
       background: #050714;
       color: var(--text-main);
@@ -43,21 +46,22 @@
       position: fixed;
       inset: 0;
       width: 100vw;
-      height: 100vh;
+      height: 100dvh;
       display: block;
       touch-action: none;
+      z-index: 1;
     }
 
-    /* Radial Limbo Dark-Room Vignette */
+    /* Dunkelkammer-Vignette */
     .vignette {
       position: fixed;
       inset: 0;
       pointer-events: none;
-      background: radial-gradient(circle at 50% 48%, rgba(5, 7, 20, 0) 48%, rgba(2, 3, 10, 0.76) 100%);
+      background: radial-gradient(circle at 50% 46%, rgba(5, 7, 20, 0) 46%, rgba(2, 3, 10, 0.78) 100%);
       z-index: 2;
     }
 
-    /* Silent UI Floating Chrome */
+    /* Stille Top-Navigation */
     .hud-top {
       position: fixed;
       top: max(14px, var(--safe-top));
@@ -67,18 +71,26 @@
       justify-content: space-between;
       align-items: center;
       pointer-events: none;
-      z-index: 10;
+      z-index: 20;
       transition: opacity 0.35s ease;
     }
 
     .hud-top.quiet {
-      opacity: 0.42;
+      opacity: 0.55;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
     }
 
     .hud-pill {
       pointer-events: auto;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
       height: 40px;
       padding: 0 14px;
@@ -92,127 +104,144 @@
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       cursor: pointer;
-      transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease;
+      transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
     }
 
     .hud-pill:active {
-      transform: scale(0.95);
+      transform: scale(0.94);
     }
 
     .hud-pill:hover {
-      border-color: rgba(111, 208, 255, 0.45);
+      border-color: rgba(111, 208, 255, 0.5);
     }
 
     .hud-icon-btn {
       width: 40px;
       padding: 0;
-      justify-content: center;
       font-size: 16px;
+      line-height: 1;
+      flex-shrink: 0;
     }
 
     .dot-pink {
-      width: 7px;
-      height: 7px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
       background: var(--pink);
       box-shadow: 0 0 8px var(--pink);
+      flex-shrink: 0;
     }
 
-    /* Subtle Whisper Banner (Mechanic cue) */
+    /* Mehrzeiliges, ungekürztes Hinweis-Banner */
     .whisper-bar {
       position: fixed;
       top: calc(max(14px, var(--safe-top)) + 48px);
       left: 50%;
       transform: translateX(-50%);
-      z-index: 9;
+      z-index: 18;
       pointer-events: none;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: rgba(8, 11, 30, 0.55);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      color: var(--text-dim);
-      font-size: 12px;
-      letter-spacing: 0.03em;
-      white-space: nowrap;
-      max-width: 90vw;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      transition: opacity 0.4s ease;
+      width: max-content;
+      max-width: calc(100vw - 32px);
+      padding: 10px 16px;
+      border-radius: 18px;
+      background: rgba(5, 7, 20, 0.78);
+      border: 1px solid rgba(111, 208, 255, 0.28);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.58);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #eef2ff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+      font-size: clamp(13px, 3.6vw, 15px);
+      font-weight: 500;
+      line-height: 1.4;
+      text-align: center;
+      white-space: normal;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      transition: opacity 0.35s ease;
     }
 
-    .whisper-bar.hidden {
-      opacity: 0;
-    }
-
-    /* Discreet Bottom-Left Mobile Touch Pad */
-    .touch-controls {
+    /* Fixierte untere Navigationsleiste (sicher oberhalb Android/System-Leiste) */
+    .bottom-dock {
       position: fixed;
-      left: max(16px, var(--safe-left));
-      bottom: max(20px, var(--safe-bottom));
-      z-index: 10;
+      left: 0;
+      right: 0;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 32px);
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-left: max(16px, var(--safe-left));
+      padding-right: 20px;
+      pointer-events: none;
+    }
+
+    .touch-controls {
+      pointer-events: auto;
       display: flex;
       align-items: center;
       gap: 10px;
-      transition: opacity 0.3s ease;
     }
 
     .touch-btn {
       width: 48px;
       height: 48px;
       border-radius: 50%;
-      background: rgba(12, 16, 44, 0.66);
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(12, 16, 44, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.22);
       color: var(--text-main);
-      font-size: 18px;
+      font-size: 17px;
       display: flex;
       align-items: center;
       justify-content: center;
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.58);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       cursor: pointer;
       touch-action: none;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
     }
 
     .touch-btn.active,
     .touch-btn:active {
-      background: rgba(255, 111, 145, 0.25);
+      background: rgba(255, 111, 145, 0.3);
       border-color: var(--pink);
-      transform: scale(0.94);
+      transform: scale(0.93);
     }
 
     .touch-btn.action-btn {
-      width: 52px;
+      width: 60px;
       height: 52px;
-      border-color: rgba(111, 208, 255, 0.36);
+      border-radius: 26px;
+      border-color: rgba(111, 208, 255, 0.45);
       color: var(--cyan);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.04em;
     }
 
     .touch-btn.action-btn.active,
     .touch-btn.action-btn:active {
-      background: rgba(111, 208, 255, 0.26);
+      background: rgba(111, 208, 255, 0.3);
       border-color: var(--cyan);
     }
 
-    /* Hilos Maestro Helper Button (strictly 20px from right & bottom edge, neutral face) */
+    /* Hilos Maestro Helfer-Button (20px Randabstand rechts) */
     .maestro-btn {
-      position: fixed;
-      right: 20px;
-      bottom: 20px;
+      pointer-events: auto;
+      position: relative;
       width: 52px;
       height: 52px;
       border-radius: 50%;
       background: #11143a;
-      border: 1.5px solid rgba(111, 208, 255, 0.42);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-      z-index: 12;
+      border: 1.5px solid rgba(111, 208, 255, 0.48);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.68);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       padding: 0;
+      flex-shrink: 0;
       transition: transform 0.18s ease, border-color 0.2s ease;
     }
 
@@ -221,23 +250,23 @@
     }
 
     .maestro-btn:active {
-      transform: scale(0.94);
+      transform: scale(0.93);
     }
 
-    /* Maestro Hint Popover */
+    /* Maestro Hinweis-Karte */
     .maestro-card {
       position: fixed;
       right: 20px;
-      bottom: 84px;
-      width: min(310px, calc(100vw - 40px));
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
+      width: min(315px, calc(100vw - 40px));
       padding: 16px 18px;
       border-radius: 18px;
-      background: rgba(11, 14, 38, 0.92);
-      border: 1px solid rgba(111, 208, 255, 0.34);
-      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.75);
+      background: rgba(10, 13, 36, 0.94);
+      border: 1px solid rgba(111, 208, 255, 0.36);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.78);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      z-index: 13;
+      z-index: 40;
       opacity: 0;
       transform: translateY(10px) scale(0.97);
       pointer-events: none;
@@ -258,7 +287,7 @@
     }
 
     .maestro-title {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -269,9 +298,10 @@
       background: none;
       border: none;
       color: var(--text-dim);
-      font-size: 16px;
+      font-size: 17px;
       cursor: pointer;
       padding: 2px 6px;
+      line-height: 1;
     }
 
     .maestro-level-name {
@@ -288,14 +318,14 @@
       margin: 0;
     }
 
-    /* Level Drawer & Finale Modal */
+    /* Overlays (Menü & Finale) */
     .overlay-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(4, 6, 18, 0.82);
+      background: rgba(4, 6, 18, 0.84);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      z-index: 20;
+      z-index: 50;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -314,9 +344,9 @@
       width: min(400px, 100%);
       border-radius: 22px;
       background: #0d1030;
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.15);
       padding: 22px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.86);
     }
 
     .modal-head {
@@ -337,15 +367,16 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-height: 56vh;
+      max-height: 52vh;
       overflow-y: auto;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .level-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       padding: 11px 14px;
       border-radius: 14px;
       background: rgba(255, 255, 255, 0.04);
@@ -358,7 +389,7 @@
 
     .level-item.active {
       border-color: var(--pink);
-      background: rgba(255, 111, 145, 0.12);
+      background: rgba(255, 111, 145, 0.14);
     }
 
     .level-item-title {
@@ -376,9 +407,22 @@
       font-size: 11px;
       padding: 3px 8px;
       border-radius: 999px;
-      background: rgba(111, 208, 255, 0.14);
+      background: rgba(111, 208, 255, 0.15);
       color: var(--cyan);
       font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .gift-status-box {
+      font-size: 12px;
+      color: var(--cyan);
+      background: rgba(111, 208, 255, 0.08);
+      border: 1px solid rgba(111, 208, 255, 0.2);
+      border-radius: 12px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      line-height: 1.4;
     }
 
     .btn-primary {
@@ -399,7 +443,7 @@
       height: 42px;
       border-radius: 14px;
       border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(255, 255, 255, 0.05);
+      background: rgba(255, 255, 255, 0.06);
       color: var(--text-main);
       font-size: 13px;
       font-weight: 600;
@@ -414,11 +458,11 @@
     }
 
     .privacy-note {
-      font-size: 11.5px;
+      font-size: 12px;
       color: var(--text-dim);
       text-align: center;
-      margin: 10px 0 4px;
-      line-height: 1.4;
+      margin: 8px 0 4px;
+      line-height: 1.45;
     }
   </style>
 </head>
@@ -427,9 +471,9 @@
   <canvas id="gameCanvas"></canvas>
   <div class="vignette"></div>
 
-  <!-- Silent Top HUD -->
+  <!-- Stille obere Navigation -->
   <header class="hud-top" id="hudTop">
-    <div style="display:flex; gap:8px; align-items:center;">
+    <div class="hud-group">
       <button class="hud-pill hud-icon-btn" id="btnLevelMenu" aria-label="Kapitelübersicht" title="Level wählen">☰</button>
       <button class="hud-pill hud-icon-btn" id="btnReset" aria-label="Level neu starten" title="Neu starten">↺</button>
     </div>
@@ -439,32 +483,31 @@
     </button>
   </header>
 
-  <!-- Subtle Whisper Mechanic Cue -->
-  <div class="whisper-bar" id="whisperBar">Berühre oder ziehe, um WiFilo zu bewegen</div>
+  <!-- Mehrzeiliges Hinweis-Banner -->
+  <div class="whisper-bar" id="whisperBar">Rolle nach rechts durch das Mondgras zum ersten Lichtknoten</div>
 
-  <!-- Discreet Mobile Touch Pad -->
-  <div class="touch-controls" id="touchControls">
-    <button class="touch-btn" id="btnLeft" aria-label="Links">◀</button>
-    <button class="touch-btn" id="btnRight" aria-label="Rechts">▶</button>
-    <button class="touch-btn action-btn" id="btnAction" aria-label="Faden / Sprung">FADEN</button>
+  <!-- Fixierte untere Navigation -->
+  <div class="bottom-dock" id="bottomDock">
+    <div class="touch-controls" id="touchControls">
+      <button class="touch-btn" id="btnLeft" aria-label="Links">◀</button>
+      <button class="touch-btn" id="btnRight" aria-label="Rechts">▶</button>
+      <button class="touch-btn action-btn" id="btnAction" aria-label="Faden wirken">FADEN</button>
+    </div>
+
+    <!-- Hilos Maestro Helfer-Button (20px Randabstand rechts, neutrales Gesicht) -->
+    <button class="maestro-btn" id="maestroBtn" aria-label="Hilos Maestro Hinweis" title="Hilos Maestro">
+      <svg width="32" height="32" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <circle cx="18" cy="18" r="16" fill="#11143a"/>
+        <path d="M9 15C13 9 23 9 27 15" stroke="#6fd0ff" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M11 19C14 15 22 15 25 19" stroke="#ff6f91" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="14" cy="22.5" r="1.5" fill="#eef2ff"/>
+        <circle cx="22" cy="22.5" r="1.5" fill="#eef2ff"/>
+        <line x1="15" y1="26.5" x2="21" y2="26.5" stroke="#eef2ff" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    </button>
   </div>
 
-  <!-- Hilos Maestro Helper Button (20px right, 20px bottom, neutral expression) -->
-  <button class="maestro-btn" id="maestroBtn" aria-label="Hilos Maestro Hinweis" title="Hilos Maestro">
-    <svg width="32" height="32" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <!-- Flat vector hood & thread motif -->
-      <circle cx="18" cy="18" r="16" fill="#11143a"/>
-      <path d="M9 15C13 9 23 9 27 15" stroke="#6fd0ff" stroke-width="2.4" stroke-linecap="round"/>
-      <path d="M11 19C14 15 22 15 25 19" stroke="#ff6f91" stroke-width="2.4" stroke-linecap="round"/>
-      <!-- Neutral calm eyes -->
-      <circle cx="14" cy="22.5" r="1.5" fill="#eef2ff"/>
-      <circle cx="22" cy="22.5" r="1.5" fill="#eef2ff"/>
-      <!-- Neutral straight mouth -->
-      <line x1="15" y1="26.5" x2="21" y2="26.5" stroke="#eef2ff" stroke-width="1.8" stroke-linecap="round"/>
-    </svg>
-  </button>
-
-  <!-- Maestro Hint Card -->
+  <!-- Maestro Hilfe-Modal -->
   <aside class="maestro-card" id="maestroCard" aria-live="polite">
     <div class="maestro-header">
       <span class="maestro-title">Hilos Maestro</span>
@@ -474,19 +517,23 @@
     <p class="maestro-text" id="maestroText"></p>
   </aside>
 
-  <!-- Level Selection Drawer -->
+  <!-- Menü-Overlay (Level-Auswahl & Zonen-Geschenk) -->
   <div class="overlay-backdrop" id="levelDrawer">
     <div class="modal-box">
       <div class="modal-head">
         <h2>Akt I · Der Faden erwacht</h2>
         <button class="maestro-close" id="drawerClose" aria-label="Schließen">✕</button>
       </div>
+      <div class="gift-status-box" id="menuGiftStatus">
+        Kein Zonen-Geschenk hinterlegt · Vollende Level 7, um ein Licht-Siegel lokal zu weben.
+      </div>
       <div class="level-list" id="levelList"></div>
-      <button class="btn-secondary" id="drawerResume">Weiterspielen</button>
+      <button class="btn-secondary" id="drawerReset">Aktuelles Level neu starten</button>
+      <button class="btn-primary" id="drawerResume">Weiterspielen</button>
     </div>
   </div>
 
-  <!-- Act I Finale & Local Zone Gift Modal -->
+  <!-- Finale-Overlay nach Level 7 -->
   <div class="overlay-backdrop" id="finaleModal">
     <div class="modal-box" style="text-align:center;">
       <div style="font-size:12px; letter-spacing:0.1em; text-transform:uppercase; color:var(--cyan); font-weight:700;">Akt I Vollendet</div>
@@ -495,7 +542,7 @@
         WiFilo hat alle sieben Prüfungen der Schattenwelt durchwoben und das Licht entfacht.
       </p>
       <div class="finale-sigil-preview">
-        <svg width="88" height="88" viewBox="0 0 100 100" fill="none">
+        <svg width="88" height="88" viewBox="0 0 100 100" fill="none" aria-hidden="true">
           <circle cx="50" cy="50" r="46" fill="#11143a" stroke="rgba(111,208,255,0.4)" stroke-width="2"/>
           <path d="M26 36C39 24 61 24 74 36" stroke="#ff6f91" stroke-width="5" stroke-linecap="round"/>
           <path d="M33 45C42 37 58 37 67 45" stroke="#6fd0ff" stroke-width="5" stroke-linecap="round"/>
@@ -504,1379 +551,1297 @@
         </svg>
       </div>
       <p class="privacy-note" id="giftStatusText">
-        Kein GPS, keine Standortdaten – dein gewebtes Licht-Siegel wird rein lokal in dieser Zone hinterlegt.
+        Kein GPS, keine Standortdaten – dein gewebtes Licht-Siegel wird rein lokal als Zonen-Geschenk gespeichert.
       </p>
       <button class="btn-primary" id="btnSaveGift">Licht-Siegel als Zonen-Geschenk speichern</button>
-      <button class="btn-secondary" id="btnReplayAct">Akt I erneut spielen</button>
+      <button class="btn-secondary" id="btnReplayAct">Akt I mit Geister-Spur neu erleben</button>
     </div>
   </div>
 
   <script>
-    (() => {
+    (function () {
+      'use strict';
+
+      // Abgesicherter Storage-Wrapper für Android content:// & Sandbox-WebViews
+      const memoryStore = {};
+      const safeStorage = {
+        getItem(key) {
+          try {
+            return window.localStorage ? window.localStorage.getItem(key) : (memoryStore[key] || null);
+          } catch (_) {
+            return memoryStore[key] || null;
+          }
+        },
+        setItem(key, val) {
+          memoryStore[key] = String(val);
+          try {
+            if (window.localStorage) window.localStorage.setItem(key, String(val));
+          } catch (_) {}
+        }
+      };
+
+      const GIFT_KEY = 'wifilo_zone_gift_act1';
+
+      // DOM-Referenzen
       const canvas = document.getElementById('gameCanvas');
       const ctx = canvas.getContext('2d');
-
-      // UI Elements
       const hudTop = document.getElementById('hudTop');
       const hudLevelText = document.getElementById('hudLevelText');
       const whisperBar = document.getElementById('whisperBar');
+      const bottomDock = document.getElementById('bottomDock');
+
+      const btnLevelMenu = document.getElementById('btnLevelMenu');
+      const btnReset = document.getElementById('btnReset');
+      const btnLevelBadge = document.getElementById('btnLevelBadge');
+      const btnLeft = document.getElementById('btnLeft');
+      const btnRight = document.getElementById('btnRight');
+      const btnAction = document.getElementById('btnAction');
+
       const maestroBtn = document.getElementById('maestroBtn');
       const maestroCard = document.getElementById('maestroCard');
       const maestroClose = document.getElementById('maestroClose');
       const maestroLevelName = document.getElementById('maestroLevelName');
       const maestroText = document.getElementById('maestroText');
+
       const levelDrawer = document.getElementById('levelDrawer');
       const levelList = document.getElementById('levelList');
+      const drawerClose = document.getElementById('drawerClose');
+      const drawerReset = document.getElementById('drawerReset');
+      const drawerResume = document.getElementById('drawerResume');
+      const menuGiftStatus = document.getElementById('menuGiftStatus');
+
       const finaleModal = document.getElementById('finaleModal');
       const giftStatusText = document.getElementById('giftStatusText');
+      const btnSaveGift = document.getElementById('btnSaveGift');
+      const btnReplayAct = document.getElementById('btnReplayAct');
 
-      // Palette Constants
+      // Farbpalette
       const C_PINK = '#ff6f91';
       const C_CYAN = '#6fd0ff';
       const C_GOLD = '#ffd166';
       const C_DARK = '#050714';
       const C_NAVY = '#11143a';
 
-      // 7 Level Specifications
+      // Alle 7 Level von Akt I: "Der Faden erwacht"
       const LEVELS = [
         {
           id: 1,
           title: 'Lichtung mit Mond & Gras',
           mechanic: 'Bewegen',
           whisper: 'Rolle nach rechts durch das Mondgras zum ersten Lichtknoten',
-          hint: 'Bewege WiFilo nach rechts über die Lichtung. Tippe auf den Lichtknoten oder nutze die Pfeiltasten, um ihn zu berühren.'
+          hint: 'Bewege WiFilo nach rechts über die mondbeschienene Lichtung. Tippe auf den Lichtknoten oder nutze ▶, um ihn zu berühren.'
         },
         {
           id: 2,
           title: 'Schlucht mit Bäumen',
           mechanic: 'Faden werfen + spannen',
-          whisper: 'Tippe den Anker jenseits der Schlucht an, wirf und spanne die Brücke',
-          hint: 'Rolle an den Rand der Schlucht. Tippe auf den leuchtenden Anker gegenüber (oder drücke FADEN), um den Faden zu werfen, und spanne ihn zur Brücke.'
+          whisper: 'Tippe den Anker jenseits der Schlucht an, wirf den Faden und spanne die Brücke',
+          hint: 'Rolle bis an den Rand der Schlucht. Drücke FADEN (oder tippe den leuchtenden Anker gegenüber an), um den Faden zu werfen, und spanne ihn mit einem zweiten Impuls zur Brücke.'
         },
         {
           id: 3,
-          title: 'Ruinen',
+          title: 'Antike Ruinen',
           mechanic: 'Ziehen / Wickeln',
-          whisper: 'Verbinde dich mit dem Säulenring und wickle den Faden 3× herum',
-          hint: 'Wirf deinen Faden an den oberen Ring der brüchigen Säule und bewege WiFilo hin und her, bis sich 3 Windungen spannen und die Säule kippt.'
+          whisper: 'Verbinde deinen Faden mit der brüchigen Säule und wickle ihn 3× herum',
+          hint: 'Drücke FADEN nahe der hohen Säule, um dich am Kapitell einzuhaken. Bewege WiFilo danach hin und her (◀ / ▶), bis 3 Windungen die Säule als Brücke kippen.'
         },
         {
           id: 4,
           title: 'Sumpf mit Nebel',
           mechanic: 'Dunkelheit + eigenes Leuchten',
-          whisper: 'Folge den Irrlichtern im Nebel, um die verborgenen Anker zu erhellen',
-          hint: 'Im dichten Sumpfnebel leuchtet nur WiFilos eigener Lichtkegel. Folge den schwebenden Irrlichtern, um alle 3 verborgenen Anker nacheinander zu entzünden.'
+          whisper: 'Folge den schwebenden Irrlichtern im Nebel und erhelle die 3 verborgenen Anker',
+          hint: 'Im tiefen Sumpfnebel leuchtet nur WiFilos eigener Lichtkegel. Folge den sanften Irrlichtern durch die Dunkelheit, um alle 3 verborgenen Anker nacheinander zu entzünden.'
         },
         {
           id: 5,
           title: 'Uralter Wald mit Spinnweben',
           mechanic: 'Schwingen',
-          whisper: 'Schwinge an den Spinnweben-Ankern und repariere die 2 Risse im Netz',
-          hint: 'Hake deinen Faden in die hohen Web-Anker ein, schwinge über die Waldlichtung und verknüpfe beide zerrissenen Netzknoten, damit das Mondlicht hindurchfällt.'
+          whisper: 'Schwinge an den hohen Spinnweben-Ankern und repariere die 2 Netz-Risse',
+          hint: 'Drücke FADEN (oder tippe einen hohen Web-Anker an), um dich einzuhaken und mit ◀ / ▶ zu schwingen. Berühre beide gerissenen Netz-Knoten, damit Mondlicht durchfällt.'
         },
         {
           id: 6,
           title: 'Höhle mit Stalaktiten',
           mechanic: 'Klettern + Ziehen',
-          whisper: 'Klettere an den Stalaktiten über den Abgrund und ziehe den Felsblock weg',
-          hint: 'Hangle dich von Tropfstein zu Tropfstein über die Stacheln. Danach verbinde deinen Faden mit dem schweren Felsblock und ziehe ihn nach links.'
+          whisper: 'Klettere an den Decken-Stalaktiten über den Abgrund und ziehe den Felsblock weg',
+          hint: 'Nutze FADEN an den Stalaktiten über der Schlucht, um hinüberzuklettern. Hake dich danach am schweren Felsblock ein und ziehe ihn nach links aus dem Weg.'
         },
         {
           id: 7,
           title: 'Schattenturm',
           mechanic: 'Finale',
           whisper: 'Verbinde die 4 Turm-Anker in der Reihenfolge 1 → 2 → 3 → 4',
-          hint: 'Das Finale am Schattenturm: Berühre und verknüpfe die vier leuchtenden Anker exakt in der Reihenfolge 1, 2, 3 und 4, um das Turm-Tor zu entzünden.'
+          hint: 'Das Finale am Schattenturm: Berühre und verknüpfe die vier nummerierten Anker exakt in der Reihenfolge 1, 2, 3 und 4, damit sich das Turm-Tor in einer Lichtflut öffnet.'
         }
       ];
 
-      // Ambient Dust / Fog Particles (14 particles)
-      const dustParticles = Array.from({ length: 14 }, (_, i) => ({
-        x: Math.random(),
-        y: Math.random(),
-        r: 1.2 + (i % 3) * 0.9,
-        vx: (Math.random() - 0.5) * 0.015,
-        vy: -0.005 - Math.random() * 0.01,
-        alpha: 0.16 + (i % 4) * 0.07,
+      // Ambient Lichtpartikel
+      const dustParticles = Array.from({ length: 16 }, (_, i) => ({
+        x: (i * 0.19) % 1,
+        y: (i * 0.31) % 1,
+        r: 1.4 + (i % 3) * 0.9,
+        vx: ((i % 2 === 0 ? 1 : -1) * (0.006 + (i % 4) * 0.003)),
+        vy: -0.005 - (i % 5) * 0.002,
+        alpha: 0.24 + (i % 4) * 0.08,
         hue: i % 2 === 0 ? C_PINK : C_CYAN
       }));
 
-      // Starfield for Moonlit Landscapes
-      const stars = Array.from({ length: 42 }, (_, i) => ({
-        x: ((i * 73) % 100) / 100,
-        y: ((i * 41) % 52) / 100,
+      // Mehrschichtige driftende Limbo-Nebelschwaden
+      const mistLayers = [
+        { yRatio: 0.54, heightRatio: 0.20, speed: 0.012, phase: 0.4, alpha: 0.06, tint: '155, 185, 255' },
+        { yRatio: 0.66, heightRatio: 0.22, speed: -0.017, phase: 2.1, alpha: 0.08, tint: '111, 208, 255' },
+        { yRatio: 0.72, heightRatio: 0.16, speed: 0.022, phase: 4.3, alpha: 0.075, tint: '165, 192, 255' },
+        { yRatio: 0.44, heightRatio: 0.24, speed: -0.010, phase: 5.5, alpha: 0.045, tint: '175, 198, 255' }
+      ];
+
+      // Sterne
+      const stars = Array.from({ length: 44 }, (_, i) => ({
+        x: ((i * 73 + 11) % 100) / 100,
+        y: ((i * 41 + 7) % 50) / 100,
         r: (i % 3 === 0) ? 1.6 : 1.0,
-        phase: i * 0.9
+        phase: i * 0.85
       }));
 
-      // Game & Physics State
-      let width = window.innerWidth;
-      let height = window.innerHeight;
-      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Viewport & Layout-Variablen
+      let width = 360;
+      let height = 640;
+      let dpr = 1;
+      let groundBaseRatio = 0.70;
 
+      // Spielzustand
       let currentLevelIndex = 0;
-      let unlockedLevels = new Set([0]);
       let levelTime = 0;
       let levelComplete = false;
       let transitionTimer = 0;
-      let idleTimer = 0;
+      let savedZoneGift = null;
 
-      // Player ("WiFilo" luminous thread ball)
+      // WiFilo Spieler-Objekt
       const player = {
-        x: 0.14, // normalized 0..1 world X
-        y: 0.72, // normalized 0..1 world Y
+        x: 0.14,
+        y: 0.70,
         vx: 0,
         vy: 0,
-        radius: 16,
+        radius: 15,
         rot: 0,
-        squash: 1,
-        onGround: true,
         trail: [],
-        tetherTarget: null, // {x, y, id}
-        tetherLength: 0,
-        tetherTension: 0,
-        swingAngle: 0,
-        swingVel: 0,
-        climbing: false,
-        wakeAlpha: 0
+        onGround: true
       };
 
-      // Input State
-      const keys = { left: false, right: false, action: false };
+      // Steuerung
+      const keys = { left: false, right: false };
       let pointerDown = false;
-      let pointerPos = { x: 0, y: 0 };
       let dragTargetX = null;
-
-      // Level-Specific Interactive Entities
       let state = {};
 
-      // Web Audio Synthesizer (pure procedural gentle tones, zero external assets)
+      // Sanfter Web-Audio Synthesizer (Glocken- & Harfentöne)
       let audioCtx = null;
-      function playTone(freq, duration = 0.18, type = 'sine', gainVal = 0.05) {
+      function playTone(freq, duration, type, gainVal) {
         try {
-          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const AudioCtor = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtor) return;
+          if (!audioCtx) audioCtx = new AudioCtor();
           if (audioCtx.state === 'suspended') audioCtx.resume();
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
-          osc.type = type;
+          osc.type = type || 'sine';
           osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-          gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+          gain.gain.setValueAtTime(gainVal || 0.045, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + (duration || 0.22));
           osc.connect(gain);
           gain.connect(audioCtx.destination);
           osc.start();
-          osc.stop(audioCtx.currentTime + duration);
+          osc.stop(audioCtx.currentTime + (duration || 0.22));
         } catch (_) {}
       }
 
+      function loadSavedGift() {
+        try {
+          const raw = safeStorage.getItem(GIFT_KEY);
+          if (raw) {
+            savedZoneGift = JSON.parse(raw);
+          }
+        } catch (_) {
+          savedZoneGift = null;
+        }
+        updateGiftStatusUI();
+      }
+
+      function updateGiftStatusUI() {
+        if (savedZoneGift && savedZoneGift.wovenAt) {
+          menuGiftStatus.textContent = 'Zonen-Geschenk aktiv · Ein gewebtes Licht-Siegel schimmert als Geister-Spur in der Zone.';
+        } else {
+          menuGiftStatus.textContent = 'Kein Zonen-Geschenk hinterlegt · Vollende Level 7, um ein Licht-Siegel lokal zu weben.';
+        }
+      }
+
+      // Dynamische Größenanpassung & Bodenlinie oberhalb der unteren Navigation
       function resize() {
-        width = window.innerWidth;
-        height = window.innerHeight;
+        const w = window.innerWidth || document.documentElement.clientWidth || 360;
+        const vpH = window.visualViewport ? window.visualViewport.height : 0;
+        const h = vpH || window.innerHeight || document.documentElement.clientHeight || 640;
+        width = Math.max(280, w);
+        height = Math.max(420, h);
         dpr = Math.min(window.devicePixelRatio || 1, 2);
+
         canvas.width = Math.floor(width * dpr);
         canvas.height = Math.floor(height * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        player.radius = Math.max(13, Math.min(18, width * 0.036));
-      }
-      window.addEventListener('resize', resize);
-      resize();
 
-      // Initialize Level State
+        player.radius = Math.max(13, Math.min(18, width * 0.036));
+
+        if (bottomDock) {
+          const dockRect = bottomDock.getBoundingClientRect();
+          if (dockRect && dockRect.top > 120) {
+            const safeFloorPx = dockRect.top - Math.max(40, player.radius * 2.5);
+            groundBaseRatio = Math.max(0.56, Math.min(0.74, safeFloorPx / height));
+          }
+        }
+      }
+
+      // Bodenprofil je Level
+      function getGroundY(normX) {
+        if (currentLevelIndex === 0) {
+          return groundBaseRatio - Math.sin(normX * Math.PI) * 0.028;
+        }
+        if (currentLevelIndex === 1) {
+          if (normX <= state.leftEdge) return groundBaseRatio - 0.05;
+          if (normX >= state.rightEdge) return groundBaseRatio - 0.06;
+          if (state.bridgeReady) {
+            const t = (normX - state.leftEdge) / (state.rightEdge - state.leftEdge);
+            return groundBaseRatio - 0.055 + Math.sin(t * Math.PI) * 0.022;
+          }
+          return 1.3;
+        }
+        if (currentLevelIndex === 2) {
+          if (normX > state.gapStart && normX < state.gapEnd && !(state.pillar && state.pillar.toppled)) {
+            return 1.3;
+          }
+          return groundBaseRatio;
+        }
+        if (currentLevelIndex === 5) {
+          if (normX > state.pitStart && normX < state.pitEnd && !state.crossedPit) {
+            return 1.3;
+          }
+          return groundBaseRatio;
+        }
+        return groundBaseRatio;
+      }
+
+      // Level initialisieren
       function loadLevel(idx) {
         currentLevelIndex = Math.max(0, Math.min(LEVELS.length - 1, idx));
-        unlockedLevels.add(currentLevelIndex);
+        const lvl = LEVELS[currentLevelIndex];
+
         levelTime = 0;
         levelComplete = false;
         transitionTimer = 0;
         dragTargetX = null;
 
-        const lvl = LEVELS[currentLevelIndex];
         hudLevelText.textContent = `I · ${lvl.id}/7`;
         whisperBar.textContent = lvl.whisper;
-        whisperBar.classList.remove('hidden');
-        maestroLevelName.textContent = `Level ${lvl.id} · ${lvl.title}`;
+        maestroLevelName.textContent = `Level ${lvl.id} · ${lvl.title} (${lvl.mechanic})`;
         maestroText.textContent = lvl.hint;
 
+        player.x = 0.13;
         player.vx = 0;
         player.vy = 0;
         player.rot = 0;
-        player.squash = 1;
         player.trail = [];
-        player.tetherTarget = null;
-        player.tetherTension = 0;
-        player.climbing = false;
         player.onGround = true;
 
         if (currentLevelIndex === 0) {
-          // Level 1: Lichtung mit Mond & Gras (WiFilo erwacht, rollt ins Bild)
-          player.x = -0.04;
-          player.y = 0.75;
-          player.vx = 0.14;
-          player.wakeAlpha = 0;
+          // L1: Lichtung mit Mond & Gras
           state = {
-            introRoll: true,
-            goal: { x: 0.84, y: 0.74, pulse: 0 },
-            grassBlades: Array.from({ length: 56 }, (_, i) => ({
-              x: i / 55,
-              h: 22 + (i % 5) * 9,
-              phase: i * 0.45
-            }))
+            goal: { x: 0.84, y: getGroundY(0.84) - 0.03 }
           };
         } else if (currentLevelIndex === 1) {
-          // Level 2: Schlucht mit Bäumen (Faden werfen + spannen)
-          player.x = 0.12;
-          player.y = 0.68;
+          // L2: Schlucht mit Bäumen (Faden werfen + spannen)
           state = {
             leftEdge: 0.34,
-            rightEdge: 0.68,
-            anchor: { x: 0.69, y: 0.63 },
-            goal: { x: 0.88, y: 0.66 },
+            rightEdge: 0.66,
+            anchor: { x: 0.69, y: groundBaseRatio - 0.14 },
             threadThrown: false,
-            bridgeTension: 0, // 0..1 (1 = taut bridge)
-            bridgeReady: false
+            threadProgress: 0,
+            tension: 0,
+            bridgeReady: false,
+            goal: { x: 0.86, y: groundBaseRatio - 0.09 }
           };
         } else if (currentLevelIndex === 2) {
-          // Level 3: Ruinen (Faden um Säule wickeln -> Säule kippt)
-          player.x = 0.13;
-          player.y = 0.75;
+          // L3: Antike Ruinen (Säule wickeln & kippen)
           state = {
-            pillar: { x: 0.50, baseY: 0.77, topY: 0.42, angle: 0, toppled: false },
+            gapStart: 0.56,
+            gapEnd: 0.78,
+            pillar: {
+              x: 0.50,
+              baseY: groundBaseRatio,
+              topY: groundBaseRatio - 0.24,
+              angle: 0,
+              toppled: false
+            },
             attached: false,
-            wraps: 0, // 0..3
-            lastSide: -1,
-            goal: { x: 0.88, y: 0.74 }
+            wraps: 0,
+            lastSide: 0,
+            goal: { x: 0.87, y: groundBaseRatio - 0.03 }
           };
         } else if (currentLevelIndex === 3) {
-          // Level 4: Sumpf mit Nebel (Dunkelheit + eigenes Leuchten, Irrlichter)
-          player.x = 0.10;
-          player.y = 0.74;
-          state = {
-            wisps: [
-              { x: 0.28, y: 0.62, phase: 0.2 },
-              { x: 0.52, y: 0.58, phase: 1.7 },
-              { x: 0.74, y: 0.63, phase: 3.1 }
-            ],
-            hiddenAnchors: [
-              { x: 0.31, y: 0.67, lit: false },
-              { x: 0.54, y: 0.64, lit: false },
-              { x: 0.75, y: 0.68, lit: false }
-            ],
-            goal: { x: 0.90, y: 0.73 }
-          };
-        } else if (currentLevelIndex === 4) {
-          // Level 5: Uralter Wald mit Spinnweben (Schwingen + Netz reparieren)
-          player.x = 0.11;
-          player.y = 0.74;
-          state = {
-            swingAnchors: [
-              { x: 0.33, y: 0.28 },
-              { x: 0.62, y: 0.26 }
-            ],
-            webNodes: [
-              { x: 0.44, y: 0.44, repaired: false },
-              { x: 0.70, y: 0.42, repaired: false }
-            ],
-            lightBeamAlpha: 0,
-            goal: { x: 0.89, y: 0.73 }
-          };
-        } else if (currentLevelIndex === 5) {
-          // Level 6: Höhle mit Stalaktiten (Klettern + Felsblock ziehen)
-          player.x = 0.10;
-          player.y = 0.74;
-          state = {
-            pitStart: 0.24,
-            pitEnd: 0.56,
-            stalactites: [
-              { x: 0.27, tipY: 0.36 },
-              { x: 0.36, tipY: 0.40 },
-              { x: 0.45, tipY: 0.35 },
-              { x: 0.54, tipY: 0.39 }
-            ],
-            boulder: { x: 0.73, y: 0.70, w: 0.08, h: 0.14, moved: false },
-            boulderTethered: false,
-            goal: { x: 0.91, y: 0.74 }
-          };
-        } else if (currentLevelIndex === 6) {
-          // Level 7: Schattenturm (Anker 1 -> 2 -> 3 -> 4 verbinden -> Lichtflut)
-          player.x = 0.14;
-          player.y = 0.76;
+          // L4: Sumpf mit Nebel & Irrlichtern
           state = {
             anchors: [
-              { num: 1, x: 0.32, y: 0.62, connected: false },
-              { num: 2, x: 0.44, y: 0.36, connected: false },
-              { num: 3, x: 0.56, y: 0.62, connected: false },
-              { num: 4, x: 0.68, y: 0.36, connected: false }
+              { x: 0.36, y: groundBaseRatio - 0.04, lit: false },
+              { x: 0.60, y: groundBaseRatio - 0.06, lit: false },
+              { x: 0.84, y: groundBaseRatio - 0.04, lit: false }
+            ],
+            wisps: [
+              { x: 0.28, y: groundBaseRatio - 0.15, phase: 0.2 },
+              { x: 0.50, y: groundBaseRatio - 0.18, phase: 1.9 },
+              { x: 0.74, y: groundBaseRatio - 0.14, phase: 3.6 }
+            ]
+          };
+        } else if (currentLevelIndex === 4) {
+          // L5: Uralter Wald mit Spinnweben (Schwingen & Netz reparieren)
+          state = {
+            swingAnchors: [
+              { x: 0.36, y: groundBaseRatio - 0.28 },
+              { x: 0.66, y: groundBaseRatio - 0.28 }
+            ],
+            repairs: [
+              { x: 0.44, y: groundBaseRatio - 0.16, fixed: false },
+              { x: 0.74, y: groundBaseRatio - 0.16, fixed: false }
+            ],
+            activeSwing: null,
+            swingAngle: 0,
+            swingVel: 0,
+            moonbeamAlpha: 0
+          };
+        } else if (currentLevelIndex === 5) {
+          // L6: Höhle mit Stalaktiten (Klettern + Felsblock ziehen)
+          state = {
+            pitStart: 0.26,
+            pitEnd: 0.54,
+            crossedPit: false,
+            stalactites: [
+              { x: 0.31, y: groundBaseRatio - 0.22 },
+              { x: 0.40, y: groundBaseRatio - 0.20 },
+              { x: 0.49, y: groundBaseRatio - 0.22 }
+            ],
+            activeStalactite: -1,
+            boulder: {
+              x: 0.73,
+              targetX: 0.62,
+              attached: false,
+              cleared: false
+            },
+            goal: { x: 0.88, y: groundBaseRatio - 0.03 }
+          };
+        } else if (currentLevelIndex === 6) {
+          // L7: Schattenturm Finale (4 Anker in Reihenfolge 1 -> 2 -> 3 -> 4)
+          state = {
+            sequenceAnchors: [
+              { num: 1, x: 0.26, y: groundBaseRatio - 0.06, linked: false },
+              { num: 2, x: 0.40, y: groundBaseRatio - 0.21, linked: false },
+              { num: 3, x: 0.60, y: groundBaseRatio - 0.21, linked: false },
+              { num: 4, x: 0.74, y: groundBaseRatio - 0.06, linked: false }
             ],
             nextNum: 1,
-            gateIgnited: false,
             lightFlood: 0
           };
         }
 
-        renderLevelDrawer();
+        player.y = getGroundY(player.x);
+        renderLevelList();
       }
 
-      // Trigger Action (Tap on Canvas or FADEN button)
-      function triggerPrimaryAction(targetNormX = null, targetNormY = null) {
-        idleTimer = 0;
-        if (levelComplete) return;
+      // Faden-Aktion auslösen (Button FADEN oder Tippen auf Anker)
+      function triggerThreadAction(tapNormX, tapNormY) {
+        playTone(440, 0.14, 'sine', 0.035);
 
-        // Level 1: Gentle luminous hop
-        if (currentLevelIndex === 0) {
-          if (player.onGround) {
-            player.vy = -0.34;
-            player.onGround = false;
-            player.squash = 1.24;
-            playTone(380, 0.14);
-          }
-          return;
-        }
-
-        // Level 2: Throw thread to canyon anchor & tighten bridge
         if (currentLevelIndex === 1) {
+          // Level 2: Faden werfen + spannen
           if (!state.threadThrown) {
-            if (player.x >= 0.22) {
+            if (player.x >= state.leftEdge - 0.16) {
               state.threadThrown = true;
-              state.bridgeTension = 0.35;
-              playTone(460, 0.22);
-              whisperBar.textContent = 'Tippe erneut oder ziehe, um die Brücke straff zu spannen!';
+              whisperBar.textContent = 'Faden verankert! Drücke erneut FADEN, um die Brücke zu spannen';
+              playTone(528, 0.22, 'triangle', 0.05);
             } else {
               whisperBar.textContent = 'Rolle näher an den Rand der Schlucht';
             }
           } else if (!state.bridgeReady) {
-            state.bridgeTension = Math.min(1, state.bridgeTension + 0.35);
-            playTone(520 + state.bridgeTension * 160, 0.18);
-            if (state.bridgeTension >= 0.98) {
-              state.bridgeTension = 1;
+            state.tension = Math.min(1, state.tension + 0.55);
+            playTone(660, 0.24, 'sine', 0.055);
+            if (state.tension >= 1) {
               state.bridgeReady = true;
-              playTone(680, 0.3);
-              whisperBar.textContent = 'Brücke gespannt! Rolle sicher hinüber.';
-            }
-          } else if (player.onGround) {
-            player.vy = -0.32;
-            player.onGround = false;
-          }
-          return;
-        }
-
-        // Level 3: Attach thread to pillar ring & pull-wrap
-        if (currentLevelIndex === 2) {
-          if (state.pillar.toppled) {
-            if (player.onGround) {
-              player.vy = -0.32;
-              player.onGround = false;
-            }
-            return;
-          }
-          const dist = Math.hypot(player.x - state.pillar.x, player.y - state.pillar.topY);
-          if (!state.attached && dist < 0.45) {
-            state.attached = true;
-            state.lastSide = player.x < state.pillar.x ? -1 : 1;
-            playTone(440, 0.2);
-            whisperBar.textContent = 'Faden verankert! Bewege dich hin und her zum Wickeln.';
-          } else if (state.attached) {
-            // Each action tap also tightens a coil
-            state.wraps = Math.min(3, state.wraps + 1);
-            playTone(480 + state.wraps * 80, 0.2);
-            if (state.wraps >= 3) {
-              state.pillar.toppled = true;
-              playTone(220, 0.45, 'triangle', 0.08);
-              whisperBar.textContent = 'Die Säule kippt! Der Weg über die Ruinen ist frei.';
+              whisperBar.textContent = 'Brücke gespannt! Überquere nun die Schlucht zum Lichtknoten';
+              playTone(792, 0.34, 'sine', 0.065);
             }
           }
-          return;
-        }
-
-        // Level 4: Pulse lantern & light nearby hidden anchor
-        if (currentLevelIndex === 3) {
-          if (player.onGround) {
-            player.vy = -0.33;
-            player.onGround = false;
-            playTone(510, 0.18);
-          }
-          state.hiddenAnchors.forEach(a => {
-            if (!a.lit && Math.hypot(player.x - a.x, player.y - a.y) < 0.18) {
-              a.lit = true;
-              playTone(620, 0.26);
-            }
-          });
-          return;
-        }
-
-        // Level 5: Swing on forest web anchors
-        if (currentLevelIndex === 4) {
-          if (player.tetherTarget) {
-            // Release swing with momentum boost
-            player.vx += Math.cos(player.swingAngle) * 0.22;
-            player.vy = -0.36;
-            player.tetherTarget = null;
-            player.onGround = false;
-            playTone(540, 0.16);
-            return;
-          }
-          // Find nearest overhead swing anchor
-          let best = null;
-          let bestDist = 0.44;
-          state.swingAnchors.forEach((anc, idx) => {
-            const d = Math.hypot(player.x - anc.x, player.y - anc.y);
-            if (d < bestDist) {
-              bestDist = d;
-              best = { ...anc, id: idx };
-            }
-          });
-          if (best) {
-            player.tetherTarget = best;
-            player.tetherLength = Math.max(0.24, Math.min(0.42, bestDist));
-            player.swingAngle = Math.atan2(player.x - best.x, player.y - best.y);
-            player.swingVel = player.vx * 1.8 || 1.35;
-            player.onGround = false;
-            playTone(470, 0.2);
-          } else if (player.onGround) {
-            player.vy = -0.38;
-            player.onGround = false;
-            playTone(390, 0.15);
-          }
-          return;
-        }
-
-        // Level 6: Climb ceiling stalactites & pull boulder
-        if (currentLevelIndex === 5) {
-          // Check boulder tether first when past pit
-          if (player.x > 0.56 && !state.boulder.moved) {
-            if (!state.boulderTethered) {
-              state.boulderTethered = true;
-              playTone(420, 0.2);
-              whisperBar.textContent = 'Faden am Felsblock! Ziehe nach links, um ihn wegzuräumen.';
+        } else if (currentLevelIndex === 2) {
+          // Level 3: An Säule haken / wickeln
+          if (!state.pillar.toppled) {
+            if (!state.attached) {
+              if (Math.abs(player.x - state.pillar.x) < 0.24) {
+                state.attached = true;
+                state.lastSide = player.x < state.pillar.x ? -1 : 1;
+                whisperBar.textContent = 'Faden haftet! Rolle mit ◀ / ▶ um die Säule (0/3 Windungen)';
+                playTone(587.33, 0.2, 'sine', 0.05);
+              } else {
+                whisperBar.textContent = 'Rolle näher an die brüchige Säule heran';
+              }
             } else {
-              state.boulder.x -= 0.045;
-              player.x -= 0.035;
-              playTone(300, 0.16, 'triangle');
-              if (state.boulder.x <= 0.61) {
-                state.boulder.moved = true;
-                state.boulderTethered = false;
-                playTone(620, 0.3);
-                whisperBar.textContent = 'Felsblock beiseitegezogen! Der Weg ist frei.';
+              // Zusätzlicher Spann-Impuls falls getippt
+              state.wraps = Math.min(3, state.wraps + 1);
+              playTone(520 + state.wraps * 90, 0.2, 'triangle', 0.05);
+              if (state.wraps >= 3) {
+                state.pillar.toppled = true;
+                whisperBar.textContent = 'Die Säule kippt als Brücke! Überquere die Trümmer';
+                playTone(784, 0.36, 'sine', 0.07);
+              } else {
+                whisperBar.textContent = `Faden gewickelt (${state.wraps}/3 Windungen)`;
               }
             }
-            return;
           }
-
-          // Toggle stalactite grapple
-          if (player.climbing) {
-            player.climbing = false;
-            player.tetherTarget = null;
-            player.vy = -0.15;
-            playTone(420, 0.14);
-            return;
-          }
-
-          let nearestStal = null;
-          let minD = 0.42;
-          state.stalactites.forEach((st, idx) => {
-            const d = Math.hypot(player.x - st.x, player.y - st.tipY);
-            if (d < minD) {
-              minD = d;
-              nearestStal = { x: st.x, y: st.tipY, id: idx };
+        } else if (currentLevelIndex === 3) {
+          // Level 4: Sanfter Lichtimpuls im Sumpf
+          playTone(392, 0.28, 'sine', 0.045);
+          state.anchors.forEach(a => {
+            if (!a.lit && Math.hypot(player.x - a.x, player.y - a.y) < 0.16) {
+              a.lit = true;
+              playTone(659.25, 0.28, 'sine', 0.06);
             }
           });
-          if (nearestStal) {
-            player.climbing = true;
-            player.tetherTarget = nearestStal;
-            player.onGround = false;
-            player.vy = 0;
-            playTone(490, 0.18);
-          } else if (player.onGround) {
-            player.vy = -0.36;
-            player.onGround = false;
+        } else if (currentLevelIndex === 4) {
+          // Level 5: Spinnweben-Anker greifen oder loslassen
+          if (state.activeSwing) {
+            state.activeSwing = null;
+            player.vy = -0.18;
+            playTone(493.88, 0.16, 'sine', 0.04);
+          } else {
+            let best = null;
+            let bestDist = 0.34;
+            state.swingAnchors.forEach(anc => {
+              const d = Math.hypot(player.x - anc.x, player.y - anc.y);
+              if (d < bestDist) {
+                bestDist = d;
+                best = anc;
+              }
+            });
+            if (best) {
+              state.activeSwing = best;
+              state.swingAngle = Math.atan2(player.x - best.x, player.y - best.y);
+              state.swingVel = (keys.right ? 1.8 : keys.left ? -1.8 : 1.4);
+              playTone(587.33, 0.22, 'triangle', 0.055);
+            } else {
+              whisperBar.textContent = 'Rolle unter einen hohen Spinnweben-Anker und drücke FADEN';
+            }
           }
-          return;
-        }
-
-        // Level 7: Hop & connect sequential anchors 1 -> 2 -> 3 -> 4
-        if (currentLevelIndex === 6) {
-          if (player.onGround) {
-            player.vy = -0.46;
-            player.onGround = false;
-            player.squash = 1.25;
-            playTone(430, 0.16);
-          }
-          if (targetNormX !== null && targetNormY !== null) {
-            const nextAnc = state.anchors.find(a => a.num === state.nextNum);
-            if (nextAnc && Math.hypot(targetNormX - nextAnc.x, targetNormY - nextAnc.y) < 0.09) {
-              if (Math.hypot(player.x - nextAnc.x, player.y - nextAnc.y) < 0.34) {
-                connectTowerAnchor(nextAnc);
+        } else if (currentLevelIndex === 5) {
+          // Level 6: Stalaktiten klettern oder Felsblock ziehen
+          if (!state.crossedPit) {
+            if (state.activeStalactite < state.stalactites.length - 1) {
+              if (player.x >= state.pitStart - 0.12) {
+                state.activeStalactite += 1;
+                const st = state.stalactites[state.activeStalactite];
+                player.x = st.x;
+                player.y = st.y + 0.05;
+                player.vx = 0;
+                player.vy = 0;
+                playTone(523.25 + state.activeStalactite * 85, 0.2, 'sine', 0.055);
+                whisperBar.textContent = `Tropfstein ${state.activeStalactite + 1}/3 gegriffen – weiter mit FADEN`;
+              } else {
+                whisperBar.textContent = 'Rolle bis an den Rand der Höhlenschlucht';
+              }
+            } else {
+              // Auf die andere Seite abspringen
+              state.crossedPit = true;
+              state.activeStalactite = -1;
+              player.x = state.pitEnd + 0.04;
+              player.y = groundBaseRatio;
+              playTone(783.99, 0.26, 'sine', 0.06);
+              whisperBar.textContent = 'Schlucht überquert! Verbinde dich nun mit dem Felsblock';
+            }
+          } else if (!state.boulder.cleared) {
+            if (!state.boulder.attached) {
+              if (Math.abs(player.x - state.boulder.x) < 0.22) {
+                state.boulder.attached = true;
+                whisperBar.textContent = 'Faden am Felsblock befestigt! Ziehe ihn mit ◀ nach links';
+                playTone(440, 0.2, 'triangle', 0.05);
+              } else {
+                whisperBar.textContent = 'Rolle näher an den Felsblock heran';
+              }
+            } else {
+              state.boulder.x = Math.max(state.boulder.targetX, state.boulder.x - 0.04);
+              if (state.boulder.x <= state.boulder.targetX + 0.005) {
+                state.boulder.cleared = true;
+                whisperBar.textContent = 'Weg frei! Rolle zum Lichtknoten der Höhle';
+                playTone(698.46, 0.3, 'sine', 0.065);
               }
             }
           }
-        }
-      }
-
-      function connectTowerAnchor(anc) {
-        if (anc.connected || anc.num !== state.nextNum) return;
-        anc.connected = true;
-        state.nextNum++;
-        playTone(480 + anc.num * 95, 0.28);
-        if (state.nextNum > 4 && !state.gateIgnited) {
-          state.gateIgnited = true;
-          playTone(740, 0.65, 'sine', 0.08);
-          whisperBar.textContent = 'Das Tor des Schattenturms entzündet sich!';
-          setTimeout(() => {
-            completeCurrentLevel();
-          }, 1700);
+        } else if (currentLevelIndex === 6) {
+          // Level 7: Nächsten Turm-Anker in Reihenfolge verknüpfen
+          const target = state.sequenceAnchors.find(a => a.num === state.nextNum);
+          if (target) {
+            const dist = Math.hypot(player.x - target.x, player.y - target.y);
+            const tappedTarget = typeof tapNormX === 'number' && Math.hypot(tapNormX - target.x, tapNormY - target.y) < 0.14;
+            if (dist < 0.26 || tappedTarget) {
+              target.linked = true;
+              playTone(440 + state.nextNum * 110, 0.28, 'sine', 0.065);
+              state.nextNum += 1;
+              if (state.nextNum > 4) {
+                whisperBar.textContent = 'Alle 4 Anker vereint! Das Tor des Schattenturms entzündet sich';
+              } else {
+                whisperBar.textContent = `Anker ${target.num} verbunden – weiter zu Anker ${state.nextNum}`;
+              }
+            } else {
+              whisperBar.textContent = `Bewege WiFilo näher zu Anker ${state.nextNum}`;
+            }
+          }
         }
       }
 
       function completeCurrentLevel() {
         if (levelComplete) return;
         levelComplete = true;
-        playTone(660, 0.4, 'sine', 0.07);
-        if (currentLevelIndex < LEVELS.length - 1) {
-          transitionTimer = 1.15;
+        transitionTimer = 0;
+        playTone(523.25, 0.22, 'sine', 0.06);
+        setTimeout(() => playTone(659.25, 0.24, 'sine', 0.06), 110);
+        setTimeout(() => playTone(783.99, 0.36, 'sine', 0.07), 220);
+
+        if (currentLevelIndex === LEVELS.length - 1) {
+          whisperBar.textContent = 'Lichtflut im Schattenturm! Akt I ist vollendet';
+          setTimeout(() => {
+            finaleModal.classList.add('open');
+          }, 1350);
         } else {
-          // Finale Modal
-          const existing = localStorage.getItem('wifilo_act1_awakened');
-          if (existing) {
-            giftStatusText.textContent = 'Ein lokales Licht-Siegel ist bereits in dieser Zone gespeichert.';
-          }
-          finaleModal.classList.add('open');
+          whisperBar.textContent = 'Lichtknoten erwacht · Weiter zur nächsten Station...';
+          setTimeout(() => {
+            loadLevel(currentLevelIndex + 1);
+          }, 1350);
         }
       }
 
-      // Ground Height Helper per Level
-      function getGroundY(normX) {
-        if (currentLevelIndex === 0) {
-          // Gentle rolling meadow
-          return 0.76 - Math.sin(normX * Math.PI) * 0.03;
-        }
-        if (currentLevelIndex === 1) {
-          // Canyon with chasm between 0.34 and 0.68
-          if (normX <= state.leftEdge) return 0.70;
-          if (normX >= state.rightEdge) return 0.68;
-          if (state.bridgeReady) {
-            const t = (normX - state.leftEdge) / (state.rightEdge - state.leftEdge);
-            const sag = Math.sin(t * Math.PI) * 0.025;
-            return 0.69 + sag;
-          }
-          return 1.25; // Abyss
-        }
-        if (currentLevelIndex === 5) {
-          // Cave pit between 0.24 and 0.56
-          if (normX > state.pitStart && normX < state.pitEnd) return 1.25;
-          return 0.76;
-        }
-        return 0.76;
-      }
-
-      // Fixed-Timestep Simulation Update
+      // Physik & Spiellogik aktualisieren
       function update(dt) {
         levelTime += dt;
-        idleTimer += dt;
 
-        // Subtle Silent UI dimming during active movement
-        if (Math.abs(player.vx) > 0.02 || pointerDown) {
-          hudTop.classList.add('quiet');
-        } else {
-          hudTop.classList.remove('quiet');
-        }
-
-        // Update drifting dust particles
+        // Ambient Partikel bewegen
         dustParticles.forEach(p => {
-          p.x += p.vx * dt;
-          p.y += p.vy * dt;
-          if (p.y < -0.02) p.y = 1.02;
-          if (p.x < -0.02) p.x = 1.02;
-          if (p.x > 1.02) p.x = -0.02;
+          p.x = (p.x + p.vx * dt + 1) % 1;
+          p.y = (p.y + p.vy * dt + 1) % 1;
         });
 
-        // Handle level transition
-        if (levelComplete && currentLevelIndex < LEVELS.length - 1) {
-          transitionTimer -= dt;
-          if (transitionTimer <= 0) {
-            loadLevel(currentLevelIndex + 1);
-          }
-          return;
-        }
-
-        // Level 1 Intro Awakening Roll
-        if (currentLevelIndex === 0 && state.introRoll) {
-          player.wakeAlpha = Math.min(1, levelTime * 0.9);
-          player.x += player.vx * dt;
-          player.rot += player.vx * 14 * dt;
-          if (player.x >= 0.14) {
-            state.introRoll = false;
-            player.vx = 0;
-          }
-          updateTrail();
-          return;
-        }
-
-        // Horizontal Steering from Keys, Touch Buttons, or Pointer Drag
+        // Bewegungsinput auswerten
         let moveDir = 0;
         if (keys.left) moveDir -= 1;
         if (keys.right) moveDir += 1;
-        if (dragTargetX !== null) {
+        if (moveDir === 0 && dragTargetX !== null) {
           const diff = dragTargetX - player.x;
           if (Math.abs(diff) > 0.015) {
-            moveDir = Math.max(-1, Math.min(1, diff * 7));
-          }
-        }
-
-        // Swing Physics (Level 5)
-        if (currentLevelIndex === 4 && player.tetherTarget) {
-          const gravityAcc = 3.2;
-          player.swingVel += (-gravityAcc * Math.sin(player.swingAngle) + moveDir * 2.2) * dt;
-          player.swingVel *= 0.992;
-          player.swingAngle += player.swingVel * dt;
-          player.x = player.tetherTarget.x + Math.sin(player.swingAngle) * player.tetherLength;
-          player.y = player.tetherTarget.y + Math.cos(player.swingAngle) * player.tetherLength;
-          player.rot += player.swingVel * 2 * dt;
-        }
-        // Stalactite Climbing Physics (Level 6)
-        else if (currentLevelIndex === 5 && player.climbing && player.tetherTarget) {
-          player.x += moveDir * 0.24 * dt;
-          player.y += (player.tetherTarget.y + 0.08 - player.y) * 8 * dt;
-          player.rot += moveDir * 10 * dt;
-
-          // Automatically transfer along stalactites while climbing
-          let closest = null;
-          let minD = 0.24;
-          state.stalactites.forEach((st, idx) => {
-            const d = Math.abs(player.x - st.x);
-            if (d < minD) {
-              minD = d;
-              closest = { x: st.x, y: st.tipY, id: idx };
-            }
-          });
-          if (closest) {
-            player.tetherTarget = closest;
+            moveDir = Math.sign(diff);
           } else {
-            player.climbing = false;
-            player.tetherTarget = null;
+            dragTargetX = null;
           }
         }
-        // Standard Rolling & Jumping Physics
-        else {
-          const accel = player.onGround ? 1.35 : 0.85;
+
+        // Level 5 Pendel-Schwingen
+        if (currentLevelIndex === 4 && state.activeSwing) {
+          state.swingVel += moveDir * 3.2 * dt;
+          state.swingVel -= Math.sin(state.swingAngle) * 4.5 * dt;
+          state.swingVel *= 0.992;
+          state.swingAngle += state.swingVel * dt;
+          const ropeLen = 0.21;
+          player.x = state.activeSwing.x + Math.sin(state.swingAngle) * ropeLen;
+          player.y = state.activeSwing.y + Math.cos(state.swingAngle) * ropeLen;
+          player.rot += state.swingVel * dt * 2;
+        } else if (currentLevelIndex === 5 && state.activeStalactite >= 0 && !state.crossedPit) {
+          // An Stalaktit hängend leicht pendeln
+          const st = state.stalactites[state.activeStalactite];
+          player.x = st.x + Math.sin(levelTime * 3) * 0.012;
+          player.y = st.y + 0.05;
+        } else {
+          // Normales Rollen auf dem Boden
+          const accel = 1.15;
+          const maxSpeed = 0.34;
           player.vx += moveDir * accel * dt;
-          player.vx *= player.onGround ? Math.pow(0.0015, dt) : Math.pow(0.18, dt);
-          player.vx = Math.max(-0.36, Math.min(0.36, player.vx));
+          player.vx *= Math.pow(0.06, dt);
+          if (Math.abs(player.vx) > maxSpeed) player.vx = Math.sign(player.vx) * maxSpeed;
 
-          // Level 3 Pillar collision before toppled
-          if (currentLevelIndex === 2 && !state.pillar.toppled) {
-            if (player.x > state.pillar.x - 0.045 && player.vx > 0) {
-              player.x = state.pillar.x - 0.045;
-              player.vx = 0;
-            }
-          }
+          let nextX = Math.max(0.06, Math.min(0.94, player.x + player.vx * dt));
 
-          // Level 6 Boulder collision & pulling
-          if (currentLevelIndex === 5 && !state.boulder.moved) {
-            if (state.boulderTethered && moveDir < -0.1) {
-              state.boulder.x += moveDir * 0.14 * dt;
-              if (state.boulder.x <= 0.61) {
-                state.boulder.moved = true;
-                state.boulderTethered = false;
-                playTone(620, 0.3);
-                whisperBar.textContent = 'Felsblock beiseitegezogen! Der Weg ist frei.';
-              }
-            }
-            if (player.x > state.boulder.x - 0.03 && player.vx > 0) {
-              player.x = state.boulder.x - 0.03;
-              player.vx = 0;
-            }
-          }
-
-          player.x += player.vx * dt;
-          player.x = Math.max(0.05, Math.min(0.95, player.x));
-          player.rot += player.vx * 16 * dt;
-
-          // Gravity
-          const groundY = getGroundY(player.x);
-          if (!player.onGround || player.y < groundY - 0.004) {
-            player.vy += 1.15 * dt;
-            player.y += player.vy * dt;
-            if (player.y >= groundY) {
-              player.y = groundY;
-              if (player.vy > 0.12) player.squash = 0.78;
-              player.vy = 0;
-              player.onGround = true;
-            } else {
-              player.onGround = false;
-            }
-          } else {
-            player.y = groundY;
-            player.onGround = true;
-          }
-
-          // Respawn cleanly on ledge if fallen into canyon or cave pit
-          if (player.y > 1.05) {
-            playTone(180, 0.25, 'triangle');
+          // Schlucht-Begrenzung in Level 2
+          if (currentLevelIndex === 1 && !state.bridgeReady && nextX > state.leftEdge) {
+            nextX = state.leftEdge;
             player.vx = 0;
-            player.vy = 0;
-            player.onGround = true;
-            if (currentLevelIndex === 1) {
-              player.x = 0.26;
-              player.y = 0.70;
-            } else if (currentLevelIndex === 5) {
-              player.x = 0.18;
-              player.y = 0.76;
+          }
+          // Graben-Begrenzung in Level 3
+          if (currentLevelIndex === 2 && !(state.pillar && state.pillar.toppled) && nextX > state.gapStart) {
+            nextX = state.gapStart;
+            player.vx = 0;
+          }
+          // Höhlengraben & Felsblock in Level 6
+          if (currentLevelIndex === 5) {
+            if (!state.crossedPit && nextX > state.pitStart) {
+              nextX = state.pitStart;
+              player.vx = 0;
             }
-          }
-        }
-
-        // Recover squash-and-stretch smoothly
-        player.squash += (1 - player.squash) * 12 * dt;
-
-        // Level-Specific Continuous Interactions
-        if (currentLevelIndex === 0) {
-          state.goal.pulse += dt * 3;
-          if (Math.hypot(player.x - state.goal.x, player.y - state.goal.y) < 0.065) {
-            completeCurrentLevel();
-          }
-        } else if (currentLevelIndex === 1) {
-          if (state.bridgeReady && Math.hypot(player.x - state.goal.x, player.y - state.goal.y) < 0.065) {
-            completeCurrentLevel();
-          }
-        } else if (currentLevelIndex === 2) {
-          // Wrapping detection when attached to pillar
-          if (state.attached && !state.pillar.toppled) {
-            const side = player.x < state.pillar.x ? -1 : 1;
-            if (side !== state.lastSide) {
-              state.lastSide = side;
-              state.wraps = Math.min(3, state.wraps + 1);
-              playTone(480 + state.wraps * 85, 0.2);
-              if (state.wraps >= 3) {
-                state.pillar.toppled = true;
-                playTone(220, 0.45, 'triangle', 0.08);
-                whisperBar.textContent = 'Die Säule kippt! Überquere sie zum Lichtknoten.';
+            if (state.crossedPit && !state.boulder.cleared) {
+              if (state.boulder.attached && moveDir < 0) {
+                state.boulder.x = Math.max(state.boulder.targetX, state.boulder.x + player.vx * dt * 0.75);
+                if (state.boulder.x <= state.boulder.targetX + 0.005) {
+                  state.boulder.cleared = true;
+                  whisperBar.textContent = 'Weg frei! Rolle zum Lichtknoten der Höhle';
+                  playTone(698.46, 0.3, 'sine', 0.065);
+                }
+              }
+              if (nextX > state.boulder.x - 0.05) {
+                nextX = state.boulder.x - 0.05;
+                player.vx = 0;
               }
             }
           }
-          if (state.pillar.toppled) {
-            state.pillar.angle += (Math.PI * 0.48 - state.pillar.angle) * 5 * dt;
-            if (Math.hypot(player.x - state.goal.x, player.y - state.goal.y) < 0.065) {
-              completeCurrentLevel();
-            }
-          }
-        } else if (currentLevelIndex === 3) {
-          // Swamp lantern illumination of hidden anchors
-          state.hiddenAnchors.forEach(a => {
-            if (!a.lit && Math.hypot(player.x - a.x, player.y - a.y) < 0.13) {
-              a.lit = true;
-              playTone(620, 0.24);
-            }
-          });
-          const allLit = state.hiddenAnchors.every(a => a.lit);
-          if (allLit && Math.hypot(player.x - state.goal.x, player.y - state.goal.y) < 0.07) {
-            completeCurrentLevel();
-          }
-        } else if (currentLevelIndex === 4) {
-          // Repair cobweb nodes as WiFilo swings past them
-          state.webNodes.forEach(wn => {
-            if (!wn.repaired && Math.hypot(player.x - wn.x, player.y - wn.y) < 0.11) {
-              wn.repaired = true;
-              playTone(640, 0.25);
-            }
-          });
-          if (state.webNodes.every(wn => wn.repaired)) {
-            state.lightBeamAlpha = Math.min(1, state.lightBeamAlpha + dt * 1.4);
-            whisperBar.textContent = 'Das Netz ist gewebt! Mondlicht fällt hindurch.';
-            if (Math.hypot(player.x - state.goal.x, player.y - state.goal.y) < 0.07) {
-              completeCurrentLevel();
-            }
-          }
-        } else if (currentLevelIndex === 5) {
-          if (state.boulder.moved && Math.hypot(player.x - state.goal.x, player.y - state.goal.y) < 0.07) {
-            completeCurrentLevel();
-          }
-        } else if (currentLevelIndex === 6) {
-          // Sequential anchor connection 1 -> 2 -> 3 -> 4
-          const nextAnc = state.anchors.find(a => a.num === state.nextNum);
-          if (nextAnc && Math.hypot(player.x - nextAnc.x, player.y - nextAnc.y) < 0.095) {
-            connectTowerAnchor(nextAnc);
-          }
-          if (state.gateIgnited) {
-            state.lightFlood = Math.min(1, state.lightFlood + dt * 0.75);
-          }
+
+          player.x = nextX;
+          player.rot += (player.vx * width * dt) / Math.max(12, player.radius);
+          const targetY = getGroundY(player.x);
+          player.y += (targetY - player.y) * Math.min(1, dt * 16);
         }
 
-        updateTrail();
+        // Schweif aktualisieren
+        player.trail.unshift({ x: player.x, y: player.y });
+        if (player.trail.length > 14) player.trail.pop();
+
+        // Level-spezifische Fortschritts- & Zielprüfung
+        if (!levelComplete) {
+          if (currentLevelIndex === 0) {
+            if (Math.hypot(player.x - state.goal.x, player.y - state.goal.y) < 0.075) {
+              completeCurrentLevel();
+            }
+          } else if (currentLevelIndex === 1) {
+            if (state.threadThrown && state.threadProgress < 1) {
+              state.threadProgress = Math.min(1, state.threadProgress + dt * 2.4);
+            }
+            if (state.bridgeReady && Math.hypot(player.x - state.goal.x, player.y - state.goal.y) < 0.075) {
+              completeCurrentLevel();
+            }
+          } else if (currentLevelIndex === 2) {
+            if (state.attached && !state.pillar.toppled) {
+              const side = player.x < state.pillar.x - 0.03 ? -1 : (player.x > state.pillar.x + 0.03 ? 1 : 0);
+              if (side !== 0 && state.lastSide !== 0 && side !== state.lastSide) {
+                state.lastSide = side;
+                state.wraps += 1;
+                playTone(520 + state.wraps * 90, 0.2, 'triangle', 0.05);
+                if (state.wraps >= 3) {
+                  state.pillar.toppled = true;
+                  whisperBar.textContent = 'Die Säule kippt als Brücke! Rolle hinüber zum Lichtknoten';
+                  playTone(784, 0.36, 'sine', 0.07);
+                } else {
+                  whisperBar.textContent = `Faden gewickelt (${state.wraps}/3 Windungen)`;
+                }
+              }
+            }
+            if (state.pillar.toppled) {
+              state.pillar.angle = Math.min(Math.PI / 2, state.pillar.angle + dt * 2.4);
+              if (Math.hypot(player.x - state.goal.x, player.y - state.goal.y) < 0.075) {
+                completeCurrentLevel();
+              }
+            }
+          } else if (currentLevelIndex === 3) {
+            let litCount = 0;
+            state.anchors.forEach(a => {
+              if (!a.lit && Math.hypot(player.x - a.x, player.y - a.y) < 0.09) {
+                a.lit = true;
+                playTone(587.33 + litCount * 110, 0.26, 'sine', 0.06);
+              }
+              if (a.lit) litCount++;
+            });
+            if (litCount === state.anchors.length) {
+              completeCurrentLevel();
+            }
+          } else if (currentLevelIndex === 4) {
+            let fixedCount = 0;
+            state.repairs.forEach(r => {
+              if (!r.fixed && Math.hypot(player.x - r.x, player.y - r.y) < 0.085) {
+                r.fixed = true;
+                playTone(659.25, 0.26, 'sine', 0.06);
+              }
+              if (r.fixed) fixedCount++;
+            });
+            if (fixedCount === state.repairs.length) {
+              state.moonbeamAlpha = Math.min(1, state.moonbeamAlpha + dt * 1.6);
+              if (state.moonbeamAlpha > 0.7) completeCurrentLevel();
+            }
+          } else if (currentLevelIndex === 5) {
+            if (state.crossedPit && state.boulder.cleared && Math.hypot(player.x - state.goal.x, player.y - state.goal.y) < 0.075) {
+              completeCurrentLevel();
+            }
+          } else if (currentLevelIndex === 6) {
+            const target = state.sequenceAnchors.find(a => a.num === state.nextNum);
+            if (target && Math.hypot(player.x - target.x, player.y - target.y) < 0.08) {
+              target.linked = true;
+              playTone(440 + state.nextNum * 110, 0.28, 'sine', 0.065);
+              state.nextNum += 1;
+              if (state.nextNum > 4) {
+                whisperBar.textContent = 'Alle 4 Anker vereint! Das Tor des Schattenturms entzündet sich';
+              } else {
+                whisperBar.textContent = `Anker ${target.num} verbunden – weiter zu Anker ${state.nextNum}`;
+              }
+            }
+            if (state.nextNum > 4) {
+              state.lightFlood = Math.min(1, state.lightFlood + dt * 0.9);
+              if (state.lightFlood >= 0.92) {
+                completeCurrentLevel();
+              }
+            }
+          }
+        } else {
+          transitionTimer += dt;
+        }
       }
 
-      function updateTrail() {
-        player.trail.push({ x: player.x, y: player.y });
-        if (player.trail.length > 26) player.trail.shift();
-      }
-
-      // =========================================================================
-      // PROCEDURAL LIMBO LANDSCAPES (Bright Mist Horizon + Crisp Dark Silhouettes)
-      // =========================================================================
-      function drawSkyAndHorizon(horizonRatio = 0.62, mistStrength = 0.34) {
-        const grad = ctx.createLinearGradient(0, 0, 0, height);
-        grad.addColorStop(0, '#050714');
-        grad.addColorStop(horizonRatio * 0.72, '#11143a');
-        grad.addColorStop(horizonRatio, `rgba(128, 152, 224, ${mistStrength})`);
-        grad.addColorStop(1, '#050714');
-        ctx.fillStyle = grad;
+      // Zeichen-Hilfsfunktionen für Landschaften & Nebel
+      function drawSkyAndHorizon(horizonRatio, glowStrength) {
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+        skyGrad.addColorStop(0, '#050714');
+        skyGrad.addColorStop(horizonRatio * 0.75, '#0c1030');
+        skyGrad.addColorStop(horizonRatio, `rgba(42, 54, 112, ${glowStrength})`);
+        skyGrad.addColorStop(1, '#04050e');
+        ctx.fillStyle = skyGrad;
         ctx.fillRect(0, 0, width, height);
-      }
 
-      function drawMoonAndStars(moonXRatio = 0.76, moonYRatio = 0.22) {
-        // Twinkling Stars
+        // Dezente Sterne
         stars.forEach(s => {
-          const twinkle = 0.35 + 0.65 * Math.sin(levelTime * 1.8 + s.phase);
-          ctx.fillStyle = `rgba(235, 242, 255, ${twinkle * 0.75})`;
+          const twinkle = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(levelTime * 1.8 + s.phase));
+          ctx.fillStyle = `rgba(238, 242, 255, ${twinkle * 0.55})`;
           ctx.beginPath();
           ctx.arc(s.x * width, s.y * height, s.r, 0, Math.PI * 2);
           ctx.fill();
         });
-
-        // Luminous Full Moon with Soft Halo
-        const mx = width * moonXRatio;
-        const my = height * moonYRatio;
-        const mr = Math.min(width, height) * 0.075;
-        const halo = ctx.createRadialGradient(mx, my, mr * 0.3, mx, my, mr * 3.8);
-        halo.addColorStop(0, 'rgba(232, 240, 255, 0.55)');
-        halo.addColorStop(0.45, 'rgba(130, 158, 232, 0.16)');
-        halo.addColorStop(1, 'rgba(5, 7, 20, 0)');
-        ctx.fillStyle = halo;
-        ctx.beginPath();
-        ctx.arc(mx, my, mr * 3.8, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#eef4ff';
-        ctx.beginPath();
-        ctx.arc(mx, my, mr, 0, Math.PI * 2);
-        ctx.fill();
       }
 
-      function drawBranchTree(baseX, baseY, scale = 1, flip = 1) {
+      function drawBranchTree(baseX, baseY, scale, dir) {
         ctx.save();
         ctx.translate(baseX, baseY);
-        ctx.scale(scale * flip, scale);
+        ctx.scale(scale, scale);
         ctx.strokeStyle = '#04050e';
+        ctx.fillStyle = '#04050e';
         ctx.lineCap = 'round';
 
-        function branch(x, y, len, angle, w, depth) {
-          if (depth <= 0) return;
-          const nx = x + Math.cos(angle) * len;
-          const ny = y + Math.sin(angle) * len;
-          ctx.lineWidth = w;
-          ctx.beginPath();
-          ctx.moveTo(x, y);
-          ctx.lineTo(nx, ny);
-          ctx.stroke();
-          branch(nx, ny, len * 0.74, angle - 0.34, w * 0.68, depth - 1);
-          branch(nx, ny, len * 0.70, angle + 0.32, w * 0.65, depth - 1);
-        }
+        // Schlanker Stamm
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(dir * 8, -75, dir * -4, -155);
+        ctx.stroke();
 
-        branch(0, 0, 58, -Math.PI / 2 + 0.06, 4.5, 4);
+        // Filigrane Äste
+        const branches = [
+          { y: -65, ang: dir * 0.55, len: 46, w: 3.2 },
+          { y: -95, ang: -dir * 0.5, len: 42, w: 2.8 },
+          { y: -125, ang: dir * 0.42, len: 38, w: 2.2 },
+          { y: -148, ang: -dir * 0.35, len: 30, w: 1.8 }
+        ];
+        branches.forEach(b => {
+          ctx.lineWidth = b.w;
+          ctx.beginPath();
+          ctx.moveTo(dir * 2, b.y);
+          const ex = Math.sin(b.ang) * b.len;
+          const ey = b.y - Math.cos(b.ang) * b.len * 0.75;
+          ctx.lineTo(ex, ey);
+          ctx.stroke();
+
+          ctx.lineWidth = b.w * 0.55;
+          ctx.beginPath();
+          ctx.moveTo(ex * 0.65, b.y + (ey - b.y) * 0.65);
+          ctx.lineTo(ex + dir * 12, ey - 14);
+          ctx.stroke();
+        });
         ctx.restore();
       }
 
-      function drawLandscape() {
+      function drawLimboMist(densityFactor) {
+        const mult = densityFactor || 1;
+        mistLayers.forEach(m => {
+          const shift = ((levelTime * m.speed + m.phase) % 1 + 1) % 1;
+          const centerY = height * m.yRatio;
+          const bandH = height * m.heightRatio;
+          for (let k = -1; k <= 1; k++) {
+            const cx = (shift + k) * width;
+            const grad = ctx.createRadialGradient(cx, centerY, 10, cx, centerY, width * 0.65);
+            grad.addColorStop(0, `rgba(${m.tint}, ${Math.min(0.28, m.alpha * mult)})`);
+            grad.addColorStop(1, `rgba(${m.tint}, 0)`);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, centerY - bandH, width, bandH * 2);
+          }
+        });
+      }
+
+      function drawLightNode(nx, ny, color, active, label) {
+        const pulse = 1 + 0.14 * Math.sin(levelTime * 4);
+        const r = 11 * pulse;
+        const glow = ctx.createRadialGradient(nx, ny, 2, nx, ny, r * 3.2);
+        glow.addColorStop(0, active ? 'rgba(255, 242, 220, 0.95)' : 'rgba(111, 208, 255, 0.72)');
+        glow.addColorStop(0.45, color === C_PINK ? 'rgba(255, 111, 145, 0.36)' : 'rgba(111, 208, 255, 0.32)');
+        glow.addColorStop(1, 'rgba(5, 7, 20, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(nx, ny, r * 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = active ? '#ffffff' : color;
+        ctx.beginPath();
+        ctx.arc(nx, ny, active ? 7 : 5.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (label) {
+          ctx.fillStyle = '#eef2ff';
+          ctx.font = '700 12px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(label, nx, ny - 16);
+        }
+      }
+
+      // Geister-Spur aus Zonen-Geschenk im Hintergrund anzeigen
+      function drawSavedZoneGiftGhost() {
+        if (!savedZoneGift) return;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(111, 208, 255, 0.14)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 8]);
+        const cx = width * 0.5;
+        const cy = height * 0.34;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 34, Math.PI * 1.12, Math.PI * 1.88);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx - 24, cy + 4);
+        ctx.lineTo(cx - 10, cy + 24);
+        ctx.lineTo(cx, cy + 10);
+        ctx.lineTo(cx + 10, cy + 24);
+        ctx.lineTo(cx + 24, cy + 4);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Haupt-Renderfunktion
+      function render() {
+        ctx.clearRect(0, 0, width, height);
+
+        // 1. Prozedurale Vollbild-Kulisse je Level
         if (currentLevelIndex === 0) {
           // L1: Lichtung mit Mond, Sternen, Hügeln & hohem Gras
-          drawSkyAndHorizon(0.64, 0.38);
-          drawMoonAndStars(0.75, 0.22);
+          drawSkyAndHorizon(0.64, 0.42);
 
-          // Distant rolling hills
-          ctx.fillStyle = '#0a0d26';
+          // Vollmond mit sanftem Hof
+          const mx = width * 0.74;
+          const my = height * 0.23;
+          const moonHalo = ctx.createRadialGradient(mx, my, 12, mx, my, 85);
+          moonHalo.addColorStop(0, 'rgba(235, 244, 255, 0.36)');
+          moonHalo.addColorStop(1, 'rgba(5, 7, 20, 0)');
+          ctx.fillStyle = moonHalo;
           ctx.beginPath();
-          ctx.moveTo(0, height);
-          ctx.lineTo(0, height * 0.68);
-          ctx.quadraticCurveTo(width * 0.32, height * 0.56, width * 0.64, height * 0.68);
-          ctx.quadraticCurveTo(width * 0.85, height * 0.74, width, height * 0.62);
-          ctx.lineTo(width, height);
+          ctx.arc(mx, my, 85, 0, Math.PI * 2);
           ctx.fill();
 
-          // Foreground meadow ground
+          ctx.fillStyle = '#eef4ff';
+          ctx.beginPath();
+          ctx.arc(mx, my, 25, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Ferne Hügel-Silhouette
+          ctx.fillStyle = '#090c22';
+          ctx.beginPath();
+          ctx.moveTo(0, height * 0.62);
+          ctx.quadraticCurveTo(width * 0.3, height * 0.52, width * 0.62, height * 0.60);
+          ctx.quadraticCurveTo(width * 0.85, height * 0.65, width, height * 0.56);
+          ctx.lineTo(width, height);
+          ctx.lineTo(0, height);
+          ctx.closePath();
+          ctx.fill();
+
+          // Vordergrund-Hügel
           ctx.fillStyle = '#04050e';
           ctx.beginPath();
           ctx.moveTo(0, height);
-          for (let i = 0; i <= 20; i++) {
-            const nx = i / 20;
-            ctx.lineTo(nx * width, getGroundY(nx) * height + player.radius * 0.75);
+          for (let i = 0; i <= 24; i++) {
+            const nx = i / 24;
+            const gy = getGroundY(nx) * height + player.radius * 0.7;
+            ctx.lineTo(nx * width, gy);
           }
           ctx.lineTo(width, height);
+          ctx.closePath();
           ctx.fill();
 
-          // Swaying Tall Grass Silhouettes
+          // Wiegendes hohes Gras
           ctx.strokeStyle = '#04050e';
-          ctx.lineWidth = 2;
-          state.grassBlades.forEach(b => {
-            const bx = b.x * width;
-            const by = getGroundY(b.x) * height + player.radius * 0.8;
-            const sway = Math.sin(levelTime * 2.1 + b.phase) * 7;
+          ctx.lineWidth = 1.6;
+          for (let g = 0; g < 54; g++) {
+            const gx = (g / 53) * width;
+            const baseGy = getGroundY(g / 53) * height + player.radius * 0.75;
+            const sway = Math.sin(levelTime * 2.1 + g * 0.6) * 5;
+            const bladeH = 14 + (g % 5) * 4;
             ctx.beginPath();
-            ctx.moveTo(bx, by);
-            ctx.quadraticCurveTo(bx + sway * 0.5, by - b.h * 0.55, bx + sway, by - b.h);
+            ctx.moveTo(gx, baseGy);
+            ctx.quadraticCurveTo(gx + sway * 0.5, baseGy - bladeH * 0.5, gx + sway, baseGy - bladeH);
             ctx.stroke();
-          });
+          }
+
+          drawLimboMist(0.95);
+          drawSavedZoneGiftGhost();
+          drawLightNode(state.goal.x * width, state.goal.y * height, C_CYAN, levelComplete);
+
         } else if (currentLevelIndex === 1) {
-          // L2: Schlucht mit Bäumen links/rechts
-          drawSkyAndHorizon(0.58, 0.42);
-          drawMoonAndStars(0.50, 0.18);
+          // L2: Schlucht mit filigranen Bäumen links & rechts
+          drawSkyAndHorizon(0.58, 0.38);
 
-          // Filigree trees on left & right canyon cliffs
-          drawBranchTree(width * 0.14, height * 0.70, 1.15, 1);
-          drawBranchTree(width * 0.86, height * 0.68, 1.1, -1);
+          const leftY = (groundBaseRatio - 0.05) * height + player.radius * 0.75;
+          const rightY = (groundBaseRatio - 0.06) * height + player.radius * 0.75;
 
-          // Left & Right Canyon Cliffs
+          drawBranchTree(width * 0.14, leftY, 0.95, 1);
+          drawBranchTree(width * 0.86, rightY, 1.0, -1);
+
+          // Linke & Rechte Schluchtwand
           ctx.fillStyle = '#04050e';
           ctx.beginPath();
-          ctx.moveTo(0, height);
-          ctx.lineTo(0, height * 0.70);
-          ctx.lineTo(width * state.leftEdge, height * 0.70);
-          ctx.lineTo(width * (state.leftEdge - 0.06), height);
+          ctx.moveTo(0, leftY);
+          ctx.lineTo(width * state.leftEdge, leftY);
+          ctx.lineTo(width * (state.leftEdge - 0.04), height);
+          ctx.lineTo(0, height);
+          ctx.closePath();
           ctx.fill();
 
           ctx.beginPath();
-          ctx.moveTo(width, height);
-          ctx.lineTo(width, height * 0.68);
-          ctx.lineTo(width * state.rightEdge, height * 0.68);
-          ctx.lineTo(width * (state.rightEdge + 0.06), height);
+          ctx.moveTo(width * state.rightEdge, rightY);
+          ctx.lineTo(width, rightY);
+          ctx.lineTo(width, height);
+          ctx.lineTo(width * (state.rightEdge + 0.04), height);
+          ctx.closePath();
           ctx.fill();
 
-          // Anchor Ring across canyon
+          drawLimboMist(1.05);
+
+          // Anker gegenüber
           const ax = state.anchor.x * width;
           const ay = state.anchor.y * height;
-          ctx.strokeStyle = C_CYAN;
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.arc(ax, ay, 10, 0, Math.PI * 2);
-          ctx.stroke();
+          drawLightNode(ax, ay, state.bridgeReady ? C_PINK : C_CYAN, state.threadThrown);
 
-          // Thrown / Tensioned Suspension Bridge Thread
+          // Geworfener / gespannter Brückenfaden
           if (state.threadThrown) {
-            const lx = width * state.leftEdge;
-            const ly = height * 0.69;
-            const sag = (1 - state.bridgeTension) * 55;
+            const sx = width * state.leftEdge;
+            const sy = leftY - player.radius * 0.75;
+            const ex = sx + (ax - sx) * state.threadProgress;
+            const ey = sy + (ay - sy) * state.threadProgress;
+            const sag = state.bridgeReady ? 10 : (1 - state.tension) * 34;
+
             ctx.save();
-            ctx.strokeStyle = state.bridgeReady ? C_CYAN : C_PINK;
-            ctx.shadowColor = state.bridgeReady ? C_CYAN : C_PINK;
-            ctx.shadowBlur = state.bridgeReady ? 14 : 8;
-            ctx.lineWidth = state.bridgeReady ? 4.5 : 2.5;
+            ctx.strokeStyle = state.bridgeReady ? C_PINK : C_CYAN;
+            ctx.shadowColor = state.bridgeReady ? C_PINK : C_CYAN;
+            ctx.shadowBlur = 12;
+            ctx.lineWidth = state.bridgeReady ? 4 : 2.5;
             ctx.beginPath();
-            ctx.moveTo(lx, ly);
-            ctx.quadraticCurveTo((lx + ax) * 0.5, (ly + ay) * 0.5 + sag, ax, ay);
+            ctx.moveTo(sx, sy);
+            ctx.quadraticCurveTo((sx + ex) * 0.5, (sy + ey) * 0.5 + sag, ex, ey);
             ctx.stroke();
             ctx.restore();
           }
-        } else if (currentLevelIndex === 2) {
-          // L3: Ruinen mit Säulen, Kapitälen & Mauerresten
-          drawSkyAndHorizon(0.62, 0.36);
 
-          // Background broken columns
-          ctx.fillStyle = '#090c24';
-          [0.18, 0.78].forEach(cx => {
-            const x = cx * width;
-            ctx.fillRect(x - 16, height * 0.34, 32, height * 0.43);
-            ctx.fillRect(x - 24, height * 0.32, 48, 12);
+          drawLightNode(state.goal.x * width, state.goal.y * height, C_PINK, levelComplete);
+
+        } else if (currentLevelIndex === 2) {
+          // L3: Antike Ruinen mit Säulen, Kapitälen & Mauerresten
+          drawSkyAndHorizon(0.60, 0.36);
+
+          const ruinFloorY = groundBaseRatio * height + player.radius * 0.75;
+
+          // Hintergrund-Säulen
+          ctx.fillStyle = '#090c22';
+          [0.18, 0.34, 0.84].forEach((rx, idx) => {
+            const colH = 110 + idx * 24;
+            ctx.fillRect(rx * width - 12, ruinFloorY - colH, 24, colH);
+            ctx.fillRect(rx * width - 18, ruinFloorY - colH - 8, 36, 8);
           });
 
-          // Ground
+          // Boden mit Trümmerspalt
           ctx.fillStyle = '#04050e';
-          ctx.fillRect(0, height * 0.76 + player.radius * 0.75, width, height * 0.25);
+          ctx.fillRect(0, ruinFloorY, width * state.gapStart, height - ruinFloorY);
+          ctx.fillRect(width * state.gapEnd, ruinFloorY, width * (1 - state.gapEnd), height - ruinFloorY);
 
-          // Interactive Toppling Pillar
+          // Interaktive Säule zum Wickeln & Kippen
           const p = state.pillar;
           const px = p.x * width;
-          const py = p.baseY * height + player.radius * 0.7;
-          const pHeight = (p.baseY - p.topY) * height;
+          const pHeight = Math.max(28, (p.baseY - p.topY) * height);
+
           ctx.save();
-          ctx.translate(px, py);
+          ctx.translate(px, ruinFloorY);
           ctx.rotate(p.angle);
           ctx.fillStyle = '#04050e';
-          ctx.fillRect(-18, -pHeight, 36, pHeight);
-          // Capital
-          ctx.fillRect(-25, -pHeight - 10, 50, 10);
-          // Glowing Ring at top
+          ctx.fillRect(-16, -pHeight, 32, pHeight);
+          ctx.fillRect(-23, -pHeight - 9, 46, 9);
+
           ctx.strokeStyle = state.attached ? C_PINK : C_CYAN;
           ctx.lineWidth = 2.5;
           ctx.beginPath();
-          ctx.arc(0, -pHeight - 20, 9, 0, Math.PI * 2);
+          ctx.arc(0, -pHeight - 18, 8, 0, Math.PI * 2);
           ctx.stroke();
           ctx.restore();
 
-          // Wrapped coils indicator & active tether
           if (state.attached && !p.toppled) {
             ctx.save();
             ctx.strokeStyle = C_PINK;
             ctx.shadowColor = C_PINK;
             ctx.shadowBlur = 10;
-            ctx.lineWidth = 3;
+            ctx.lineWidth = 2.8;
             ctx.beginPath();
             ctx.moveTo(player.x * width, player.y * height);
-            ctx.lineTo(px, p.topY * height);
+            ctx.lineTo(px, ruinFloorY - pHeight - 18);
             ctx.stroke();
 
-            // Draw wrapped coils around pillar
             for (let c = 0; c < state.wraps; c++) {
-              const cy = p.topY * height + 22 + c * 16;
+              const wy = ruinFloorY - pHeight + 18 + c * 16;
               ctx.beginPath();
-              ctx.moveTo(px - 20, cy);
-              ctx.lineTo(px + 20, cy + 5);
+              ctx.moveTo(px - 18, wy);
+              ctx.lineTo(px + 18, wy + 4);
               ctx.stroke();
             }
             ctx.restore();
           }
+
+          drawLimboMist(0.95);
+          drawLightNode(state.goal.x * width, state.goal.y * height, C_CYAN, levelComplete);
+
         } else if (currentLevelIndex === 3) {
-          // L4: Sumpf mit Nebel (Dunkelheit + eigenes Leuchten + Irrlichter)
-          drawSkyAndHorizon(0.60, 0.22);
+          // L4: Sumpf mit Nebel & Irrlichtern
+          drawSkyAndHorizon(0.58, 0.24);
+          const swampFloorY = groundBaseRatio * height + player.radius * 0.75;
 
-          // Gnarled swamp trees silhouette
-          drawBranchTree(width * 0.18, height * 0.77, 1.0, 1);
-          drawBranchTree(width * 0.62, height * 0.77, 0.9, -1);
-          drawBranchTree(width * 0.88, height * 0.77, 1.05, -1);
+          drawBranchTree(width * 0.16, swampFloorY, 0.95, 1);
+          drawBranchTree(width * 0.56, swampFloorY, 0.85, -1);
+          drawBranchTree(width * 0.86, swampFloorY, 1.0, -1);
 
-          // Swamp ground
           ctx.fillStyle = '#03040b';
-          ctx.fillRect(0, height * 0.76 + player.radius * 0.75, width, height * 0.25);
+          ctx.fillRect(0, swampFloorY, width, height - swampFloorY);
 
-          // Floating Irrlichter (Will-o'-the-wisps)
+          drawLimboMist(1.35);
+
+          // Irrlichter
           state.wisps.forEach((w, idx) => {
-            const wx = (w.x + Math.sin(levelTime * 1.4 + w.phase) * 0.025) * width;
-            const wy = (w.y + Math.cos(levelTime * 1.9 + w.phase) * 0.02) * height;
-            const g = ctx.createRadialGradient(wx, wy, 1, wx, wy, 26);
+            const wx = (w.x + Math.sin(levelTime * 1.4 + w.phase) * 0.024) * width;
+            const wy = (w.y + Math.cos(levelTime * 1.9 + w.phase) * 0.018) * height;
+            const g = ctx.createRadialGradient(wx, wy, 1, wx, wy, 24);
             g.addColorStop(0, idx % 2 === 0 ? 'rgba(111,208,255,0.9)' : 'rgba(255,209,102,0.9)');
             g.addColorStop(1, 'rgba(5,7,20,0)');
             ctx.fillStyle = g;
             ctx.beginPath();
-            ctx.arc(wx, wy, 26, 0, Math.PI * 2);
+            ctx.arc(wx, wy, 24, 0, Math.PI * 2);
             ctx.fill();
           });
 
-          // Hidden anchors (only visible inside WiFilo's light cone or once lit)
-          state.hiddenAnchors.forEach(a => {
+          // Sumpf-Anker
+          state.anchors.forEach(a => {
             const dist = Math.hypot(player.x - a.x, player.y - a.y);
-            if (a.lit || dist < 0.20) {
-              const ax = a.x * width;
-              const ay = a.y * height;
-              ctx.save();
-              ctx.strokeStyle = a.lit ? C_CYAN : 'rgba(255, 209, 102, 0.7)';
-              ctx.shadowColor = a.lit ? C_CYAN : C_GOLD;
-              ctx.shadowBlur = 12;
-              ctx.lineWidth = 2.5;
-              ctx.beginPath();
-              ctx.arc(ax, ay, 9, 0, Math.PI * 2);
-              ctx.stroke();
-              ctx.restore();
+            if (a.lit || dist < 0.24) {
+              drawLightNode(a.x * width, a.y * height, a.lit ? C_PINK : C_CYAN, a.lit);
             }
           });
+
         } else if (currentLevelIndex === 4) {
-          // L5: Uralter Wald mit Spinnweben
+          // L5: Uralter Wald mit Spinnweben (Schwingen & Netz reparieren)
           drawSkyAndHorizon(0.58, 0.34);
+          const forestFloorY = groundBaseRatio * height + player.radius * 0.75;
 
-          // Tall ancient forest trunks
+          // Mondlicht-Strahl wenn Netz repariert
+          if (state.moonbeamAlpha > 0) {
+            const beam = ctx.createLinearGradient(width * 0.55, 0, width * 0.45, forestFloorY);
+            beam.addColorStop(0, `rgba(220, 238, 255, ${0.26 * state.moonbeamAlpha})`);
+            beam.addColorStop(1, 'rgba(220, 238, 255, 0)');
+            ctx.fillStyle = beam;
+            ctx.beginPath();
+            ctx.moveTo(width * 0.44, 0);
+            ctx.lineTo(width * 0.66, 0);
+            ctx.lineTo(width * 0.80, forestFloorY);
+            ctx.lineTo(width * 0.30, forestFloorY);
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          // Uralte Baumstämme
           ctx.fillStyle = '#04050e';
-          [0.08, 0.33, 0.62, 0.92].forEach(tx => {
-            ctx.fillRect(tx * width - 14, 0, 28, height * 0.78);
+          [0.08, 0.36, 0.66, 0.92].forEach(tx => {
+            ctx.fillRect(tx * width - 13, 0, 26, forestFloorY + 4);
           });
-          ctx.fillRect(0, height * 0.76 + player.radius * 0.75, width, height * 0.25);
+          ctx.fillRect(0, forestFloorY, width, height - forestFloorY);
 
-          // Delicate silver-grey cobweb silhouettes (distinct from player neon threads)
+          // Zarte Spinnweben-Silhouetten & Schwing-Anker
           ctx.strokeStyle = 'rgba(180, 196, 232, 0.16)';
           ctx.lineWidth = 1;
           state.swingAnchors.forEach(anc => {
             const cx = anc.x * width;
             const cy = anc.y * height;
-            for (let r = 24; r <= 72; r += 24) {
+            for (let r = 22; r <= 66; r += 22) {
               ctx.beginPath();
               ctx.arc(cx, cy, r, 0.15 * Math.PI, 0.85 * Math.PI);
               ctx.stroke();
             }
-            // Swing anchor ring
-            ctx.save();
-            ctx.strokeStyle = C_CYAN;
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.arc(cx, cy, 9, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.restore();
+            drawLightNode(cx, cy, C_CYAN, state.activeSwing === anc);
           });
 
-          // Broken / Repaired Web Nodes
-          state.webNodes.forEach(wn => {
-            const wx = wn.x * width;
-            const wy = wn.y * height;
+          // Aktives Schwingseil
+          if (state.activeSwing) {
             ctx.save();
-            ctx.strokeStyle = wn.repaired ? C_CYAN : C_PINK;
-            ctx.setLineDash(wn.repaired ? [] : [4, 4]);
-            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = C_PINK;
+            ctx.shadowColor = C_PINK;
+            ctx.shadowBlur = 10;
+            ctx.lineWidth = 2.6;
             ctx.beginPath();
-            ctx.arc(wx, wy, 12, 0, Math.PI * 2);
+            ctx.moveTo(state.activeSwing.x * width, state.activeSwing.y * height);
+            ctx.lineTo(player.x * width, player.y * height);
             ctx.stroke();
             ctx.restore();
-          });
-
-          // Moonlight shaft when web is repaired
-          if (state.lightBeamAlpha > 0.01) {
-            const beam = ctx.createLinearGradient(width * 0.55, 0, width * 0.85, height * 0.78);
-            beam.addColorStop(0, `rgba(210, 230, 255, ${0.26 * state.lightBeamAlpha})`);
-            beam.addColorStop(1, 'rgba(210, 230, 255, 0)');
-            ctx.fillStyle = beam;
-            ctx.beginPath();
-            ctx.moveTo(width * 0.45, 0);
-            ctx.lineTo(width * 0.68, 0);
-            ctx.lineTo(width * 0.96, height * 0.78);
-            ctx.lineTo(width * 0.68, height * 0.78);
-            ctx.fill();
           }
+
+          // Netz-Risse zum Reparieren
+          state.repairs.forEach(rep => {
+            drawLightNode(rep.x * width, rep.y * height, rep.fixed ? C_PINK : C_GOLD, rep.fixed);
+          });
+
+          drawLimboMist(0.9);
+
         } else if (currentLevelIndex === 5) {
           // L6: Höhle mit Stalaktiten & Felsblock
-          drawSkyAndHorizon(0.50, 0.32);
+          drawSkyAndHorizon(0.55, 0.28);
+          const caveFloorY = groundBaseRatio * height + player.radius * 0.75;
 
-          // Ceiling Stalactites
+          // Höhlendecke & Stalaktiten
           ctx.fillStyle = '#04050e';
           ctx.beginPath();
           ctx.moveTo(0, 0);
-          for (let i = 0; i <= 14; i++) {
-            const sx = (i / 14) * width;
-            const sh = (i % 2 === 0 ? 0.16 : 0.28) * height;
-            ctx.lineTo(sx, sh);
-          }
           ctx.lineTo(width, 0);
+          ctx.lineTo(width, height * 0.16);
+          for (let i = 16; i >= 0; i--) {
+            const sx = (i / 16) * width;
+            const spike = (i % 2 === 0) ? 44 : 20;
+            ctx.lineTo(sx, height * 0.14 + spike);
+          }
+          ctx.closePath();
           ctx.fill();
 
-          // Interactive Grapple Stalactite Tips
-          state.stalactites.forEach(st => {
+          // Kletter-Stalaktiten über der Schlucht
+          state.stalactites.forEach((st, idx) => {
             const sx = st.x * width;
-            const sy = st.tipY * height;
+            const sy = st.y * height;
             ctx.fillStyle = '#04050e';
             ctx.beginPath();
-            ctx.moveTo(sx - 16, 0);
-            ctx.lineTo(sx + 16, 0);
+            ctx.moveTo(sx - 12, height * 0.14);
+            ctx.lineTo(sx + 12, height * 0.14);
             ctx.lineTo(sx, sy);
+            ctx.closePath();
             ctx.fill();
 
-            ctx.strokeStyle = C_CYAN;
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.arc(sx, sy, 6, 0, Math.PI * 2);
-            ctx.stroke();
+            drawLightNode(sx, sy, idx <= state.activeStalactite || state.crossedPit ? C_PINK : C_CYAN, idx === state.activeStalactite);
           });
 
-          // Cave Floor with Pit
-          const gy = height * 0.76 + player.radius * 0.75;
+          // Höhlenboden mit Abgrund
           ctx.fillStyle = '#04050e';
-          ctx.fillRect(0, gy, width * state.pitStart, height - gy);
-          ctx.fillRect(width * state.pitEnd, gy, width * (1 - state.pitEnd), height - gy);
+          ctx.fillRect(0, caveFloorY, width * state.pitStart, height - caveFloorY);
+          ctx.fillRect(width * state.pitEnd, caveFloorY, width * (1 - state.pitEnd), height - caveFloorY);
 
-          // Movable Heavy Stone Boulder
-          const b = state.boulder;
-          const bx = (b.x - b.w * 0.5) * width;
-          const by = gy - b.h * height;
-          ctx.fillStyle = '#080a1c';
-          ctx.strokeStyle = state.boulderTethered ? C_PINK : 'rgba(255,255,255,0.16)';
+          // Beweglicher Felsblock
+          const bx = state.boulder.x * width;
+          const by = caveFloorY;
+          ctx.fillStyle = '#090c22';
+          ctx.strokeStyle = state.boulder.attached ? C_PINK : 'rgba(111,208,255,0.35)';
           ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.roundRect(bx, by, b.w * width, b.h * height, 10);
+          ctx.arc(bx, by - 22, 22, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
 
-          if (state.boulderTethered) {
+          if (state.boulder.attached && !state.boulder.cleared) {
             ctx.strokeStyle = C_PINK;
-            ctx.lineWidth = 3;
+            ctx.lineWidth = 2.6;
             ctx.beginPath();
             ctx.moveTo(player.x * width, player.y * height);
-            ctx.lineTo(bx, by + b.h * height * 0.5);
+            ctx.lineTo(bx - 18, by - 22);
             ctx.stroke();
           }
+
+          drawLimboMist(1.1);
+          drawLightNode(state.goal.x * width, state.goal.y * height, C_CYAN, levelComplete);
+
         } else if (currentLevelIndex === 6) {
-          // L7: Schattenturm mit leuchtendem Tor
-          drawSkyAndHorizon(0.62, 0.36);
+          // L7: Schattenturm Finale
+          drawSkyAndHorizon(0.62, 0.42);
+          const towerFloorY = groundBaseRatio * height + player.radius * 0.75;
 
-          // Towering Shadow Citadel Silhouette
-          const tx = width * 0.50;
-          const tw = Math.min(width * 0.56, 320);
+          // Schattenturm-Silhouette im Zentrum
+          const tx = width * 0.5;
+          const towerW = Math.min(130, width * 0.34);
+          const towerTop = height * 0.24;
           ctx.fillStyle = '#04050e';
-          ctx.fillRect(tx - tw * 0.5, height * 0.14, tw, height * 0.66);
-          // Spire
+          ctx.fillRect(tx - towerW * 0.5, towerTop, towerW, towerFloorY - towerTop);
+
+          // Turmdach & Zinnen
           ctx.beginPath();
-          ctx.moveTo(tx - tw * 0.34, height * 0.14);
-          ctx.lineTo(tx, height * 0.03);
-          ctx.lineTo(tx + tw * 0.34, height * 0.14);
+          ctx.moveTo(tx - towerW * 0.6, towerTop);
+          ctx.lineTo(tx, towerTop - 54);
+          ctx.lineTo(tx + towerW * 0.6, towerTop);
+          ctx.closePath();
           ctx.fill();
 
-          // Ground
-          ctx.fillRect(0, height * 0.76 + player.radius * 0.75, width, height * 0.25);
-
-          // Tower Arched Gate
-          const gw = tw * 0.38;
-          const gh = height * 0.24;
-          const gy = height * 0.76 + player.radius * 0.75;
-          ctx.fillStyle = state.gateIgnited ? '#eef6ff' : '#0b0e2b';
+          // Leuchtendes Turm-Tor
+          const gateProgress = (state.nextNum - 1) / 4;
+          const gateGlow = ctx.createRadialGradient(tx, towerFloorY - 34, 4, tx, towerFloorY - 34, 52);
+          gateGlow.addColorStop(0, `rgba(255, 240, 220, ${0.25 + gateProgress * 0.75})`);
+          gateGlow.addColorStop(0.5, `rgba(255, 111, 145, ${0.15 + gateProgress * 0.5})`);
+          gateGlow.addColorStop(1, 'rgba(5, 7, 20, 0)');
+          ctx.fillStyle = gateGlow;
           ctx.beginPath();
-          ctx.arc(tx, gy - gh + gw * 0.5, gw * 0.5, Math.PI, 0);
-          ctx.lineTo(tx + gw * 0.5, gy);
-          ctx.lineTo(tx - gw * 0.5, gy);
+          ctx.arc(tx, towerFloorY - 34, 52, 0, Math.PI * 2);
           ctx.fill();
 
-          // Connected Thread Web between Anchors 1 -> 2 -> 3 -> 4
-          const connectedList = state.anchors.filter(a => a.connected);
-          if (connectedList.length > 1) {
+          ctx.fillStyle = gateProgress >= 1 ? '#fff7eb' : '#1b214d';
+          ctx.beginPath();
+          ctx.arc(tx, towerFloorY - 28, 18, Math.PI, 0);
+          ctx.lineTo(tx + 18, towerFloorY);
+          ctx.lineTo(tx - 18, towerFloorY);
+          ctx.closePath();
+          ctx.fill();
+
+          // Boden
+          ctx.fillStyle = '#04050e';
+          ctx.fillRect(0, towerFloorY, width, height - towerFloorY);
+
+          // Verknüpfte Sequenz-Fäden zeichnen
+          const linkedList = state.sequenceAnchors.filter(a => a.linked);
+          if (linkedList.length > 1) {
             ctx.save();
-            ctx.strokeStyle = C_CYAN;
-            ctx.shadowColor = C_CYAN;
-            ctx.shadowBlur = 16;
-            ctx.lineWidth = 4;
+            ctx.strokeStyle = C_PINK;
+            ctx.shadowColor = C_PINK;
+            ctx.shadowBlur = 14;
+            ctx.lineWidth = 3.2;
             ctx.beginPath();
-            connectedList.forEach((a, i) => {
-              if (i === 0) ctx.moveTo(a.x * width, a.y * height);
-              else ctx.lineTo(a.x * width, a.y * height);
-            });
+            ctx.moveTo(linkedList[0].x * width, linkedList[0].y * height);
+            for (let i = 1; i < linkedList.length; i++) {
+              ctx.lineTo(linkedList[i].x * width, linkedList[i].y * height);
+            }
             ctx.stroke();
             ctx.restore();
           }
 
-          // Numbered Anchors 1..4
-          state.anchors.forEach(a => {
-            const ax = a.x * width;
-            const ay = a.y * height;
+          // Die 4 nummerierten Turm-Anker
+          state.sequenceAnchors.forEach(a => {
             const isNext = a.num === state.nextNum;
-            ctx.save();
-            ctx.fillStyle = a.connected ? C_CYAN : '#0d1030';
-            ctx.strokeStyle = a.connected ? C_CYAN : (isNext ? C_PINK : 'rgba(255,255,255,0.32)');
-            ctx.shadowColor = isNext ? C_PINK : C_CYAN;
-            ctx.shadowBlur = (a.connected || isNext) ? 14 : 0;
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.arc(ax, ay, 14, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.fillStyle = a.connected ? '#050714' : '#eef2ff';
-            ctx.font = '700 12px system-ui, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(String(a.num), ax, ay + 0.5);
-            ctx.restore();
+            drawLightNode(
+              a.x * width,
+              a.y * height,
+              a.linked ? C_PINK : (isNext ? C_GOLD : C_CYAN),
+              a.linked,
+              String(a.num)
+            );
           });
-        }
-      }
 
-      // Draw Goal Node (Levels 1..6)
-      function drawGoalNode() {
-        if (currentLevelIndex >= 6 || !state.goal) return;
-        if (currentLevelIndex === 3 && !state.hiddenAnchors.every(a => a.lit)) return;
-
-        const gx = state.goal.x * width;
-        const gy = state.goal.y * height;
-        const pulse = 1 + Math.sin(levelTime * 4) * 0.14;
-
-        ctx.save();
-        const aura = ctx.createRadialGradient(gx, gy, 2, gx, gy, 34 * pulse);
-        aura.addColorStop(0, 'rgba(111, 208, 255, 0.95)');
-        aura.addColorStop(0.5, 'rgba(255, 111, 145, 0.35)');
-        aura.addColorStop(1, 'rgba(5, 7, 20, 0)');
-        ctx.fillStyle = aura;
-        ctx.beginPath();
-        ctx.arc(gx, gy, 34 * pulse, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(gx, gy, 6.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-
-      // Draw Player Character ("WiFilo" luminous woven thread ball)
-      function drawPlayer() {
-        const px = player.x * width;
-        const py = player.y * height;
-        const r = player.radius;
-
-        // Active Tether Line (Swing or Climb)
-        if (player.tetherTarget) {
-          ctx.save();
-          ctx.strokeStyle = C_CYAN;
-          ctx.shadowColor = C_CYAN;
-          ctx.shadowBlur = 12;
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.moveTo(px, py);
-          ctx.lineTo(player.tetherTarget.x * width, player.tetherTarget.y * height);
-          ctx.stroke();
-          ctx.restore();
+          drawLimboMist(0.95);
         }
 
-        // Trailing Luminous Thread Tail
-        if (player.trail.length > 1) {
-          ctx.save();
-          for (let i = 1; i < player.trail.length; i++) {
-            const t0 = player.trail[i - 1];
-            const t1 = player.trail[i];
-            const alpha = (i / player.trail.length) * 0.55;
-            ctx.strokeStyle = `rgba(255, 111, 145, ${alpha})`;
-            ctx.lineWidth = (i / player.trail.length) * 4.5;
-            ctx.lineCap = 'round';
-            ctx.beginPath();
-            ctx.moveTo(t0.x * width, t0.y * height);
-            ctx.lineTo(t1.x * width, t1.y * height);
-            ctx.stroke();
-          }
-          ctx.restore();
-        }
-
-        // Light Cone / Aura
-        const auraRadius = currentLevelIndex === 3 ? r * 7.5 : r * 3.2;
-        const aura = ctx.createRadialGradient(px, py, r * 0.3, px, py, auraRadius);
-        aura.addColorStop(0, 'rgba(255, 111, 145, 0.42)');
-        aura.addColorStop(0.5, 'rgba(111, 208, 255, 0.16)');
-        aura.addColorStop(1, 'rgba(5, 7, 20, 0)');
-        ctx.fillStyle = aura;
-        ctx.beginPath();
-        ctx.arc(px, py, auraRadius, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Woven Thread Core
-        ctx.save();
-        ctx.translate(px, py);
-        ctx.scale(2 - player.squash, player.squash);
-        ctx.rotate(player.rot);
-
-        ctx.fillStyle = '#11143a';
-        ctx.strokeStyle = C_PINK;
-        ctx.shadowColor = C_PINK;
-        ctx.shadowBlur = 14;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // Inner Woven Cyan & Pink Thread Strands
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = C_CYAN;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.62, 0.2, Math.PI * 1.15);
-        ctx.stroke();
-
-        ctx.strokeStyle = C_PINK;
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.62, Math.PI + 0.2, Math.PI * 2.15);
-        ctx.stroke();
-
-        // Bright Core Spark
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-
-      // Main Render Loop
-      function render() {
-        ctx.clearRect(0, 0, width, height);
-
-        drawLandscape();
-        drawGoalNode();
-        drawPlayer();
-
-        // Drifting Dust / Fog Particles
+        // 2. Schwebende Ambient-Lichtpartikel
         dustParticles.forEach(p => {
           ctx.fillStyle = p.hue === C_PINK
             ? `rgba(255, 111, 145, ${p.alpha})`
@@ -1886,26 +1851,77 @@
           ctx.fill();
         });
 
-        // Level 4 Swamp Fog-of-War Overlay (carved out by WiFilo's light & Irrlichter)
+        // 3. WiFilo Spielerfigur (leuchtender Fadenkern mit Schweif)
+        const px = player.x * width;
+        const py = player.y * height;
+        const r = player.radius;
+
+        // Schweif
+        for (let i = 0; i < player.trail.length; i++) {
+          const t = player.trail[i];
+          const ratio = 1 - i / player.trail.length;
+          ctx.fillStyle = `rgba(255, 111, 145, ${ratio * 0.24})`;
+          ctx.beginPath();
+          ctx.arc(t.x * width, t.y * height, r * ratio * 0.72, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Lichtkegel / Aura
+        const auraRadius = currentLevelIndex === 3 ? r * 7.8 : r * 3.4;
+        const aura = ctx.createRadialGradient(px, py, r * 0.25, px, py, auraRadius);
+        aura.addColorStop(0, 'rgba(255, 111, 145, 0.45)');
+        aura.addColorStop(0.5, 'rgba(111, 208, 255, 0.18)');
+        aura.addColorStop(1, 'rgba(5, 7, 20, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(px, py, auraRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Körper & Fadenwicklungen von WiFilo
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(player.rot);
+
+        ctx.fillStyle = '#11143a';
+        ctx.strokeStyle = C_PINK;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = C_CYAN;
+        ctx.lineWidth = 1.9;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.62, 0.2, Math.PI * 1.45);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 4. Sumpf-Dunkelheitsmaske in Level 4 (durchbrochen von WiFilos Lichtkegel)
         if (currentLevelIndex === 3) {
           ctx.save();
-          const px = player.x * width;
-          const py = player.y * height;
-          const darkMask = ctx.createRadialGradient(px, py, player.radius * 3.2, px, py, Math.min(width, height) * 0.42);
+          const innerR = r * 3.4;
+          const outerR = Math.max(innerR + 24, Math.min(width, height) * 0.44);
+          const darkMask = ctx.createRadialGradient(px, py, innerR, px, py, outerR);
           darkMask.addColorStop(0, 'rgba(4, 6, 16, 0)');
-          darkMask.addColorStop(0.55, 'rgba(4, 6, 16, 0.62)');
+          darkMask.addColorStop(0.58, 'rgba(4, 6, 16, 0.64)');
           darkMask.addColorStop(1, 'rgba(4, 6, 16, 0.90)');
           ctx.fillStyle = darkMask;
           ctx.fillRect(0, 0, width, height);
           ctx.restore();
         }
 
-        // Level 7 Finale Lichtflut (Flood of Light)
+        // 5. Finale Lichtflut in Level 7
         if (currentLevelIndex === 6 && state.lightFlood > 0) {
           const tx = width * 0.5;
-          const ty = height * 0.62;
+          const ty = height * 0.60;
           const maxR = Math.hypot(width, height);
-          const flood = ctx.createRadialGradient(tx, ty, 10, tx, ty, maxR * state.lightFlood);
+          const flood = ctx.createRadialGradient(tx, ty, 10, tx, ty, Math.max(16, maxR * state.lightFlood));
           flood.addColorStop(0, `rgba(255, 248, 235, ${0.95 * state.lightFlood})`);
           flood.addColorStop(0.45, `rgba(255, 111, 145, ${0.55 * state.lightFlood})`);
           flood.addColorStop(0.8, `rgba(111, 208, 255, ${0.35 * state.lightFlood})`);
@@ -1915,177 +1931,203 @@
         }
       }
 
-      let lastTime = performance.now();
-      function frame(now) {
-        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
-        lastTime = now;
-        update(dt);
-        render();
-        requestAnimationFrame(frame);
-      }
-
-      // =========================================================================
-      // INPUT HANDLERS (Canvas Touch/Mouse + Touch Pad + Keyboard)
-      // =========================================================================
-      function getNormPos(clientX, clientY) {
-        return {
-          x: Math.max(0, Math.min(1, clientX / width)),
-          y: Math.max(0, Math.min(1, clientY / height))
-        };
-      }
-
-      canvas.addEventListener('pointerdown', e => {
-        pointerDown = true;
-        const pos = getNormPos(e.clientX, e.clientY);
-        pointerPos = pos;
-
-        // If tapping directly on an interactive target or near WiFilo, trigger action; otherwise steer smoothly
-        const distToPlayer = Math.hypot(pos.x - player.x, pos.y - player.y);
-        if (distToPlayer < 0.08) {
-          triggerPrimaryAction(pos.x, pos.y);
-        } else {
-          dragTargetX = pos.x;
-          // Contextual action triggers on direct tap of anchors/pillars/boulder
-          if (currentLevelIndex === 1 && Math.hypot(pos.x - state.anchor.x, pos.y - state.anchor.y) < 0.14) {
-            triggerPrimaryAction(pos.x, pos.y);
-          } else if (currentLevelIndex === 2 && Math.abs(pos.x - state.pillar.x) < 0.12) {
-            triggerPrimaryAction(pos.x, pos.y);
-          } else if (currentLevelIndex === 4 && pos.y < 0.5) {
-            triggerPrimaryAction(pos.x, pos.y);
-          } else if (currentLevelIndex === 5 && (pos.y < 0.48 || Math.abs(pos.x - state.boulder.x) < 0.12)) {
-            triggerPrimaryAction(pos.x, pos.y);
-          } else if (currentLevelIndex === 6) {
-            triggerPrimaryAction(pos.x, pos.y);
-          }
-        }
-      });
-
-      canvas.addEventListener('pointermove', e => {
-        if (!pointerDown) return;
-        const pos = getNormPos(e.clientX, e.clientY);
-        pointerPos = pos;
-        dragTargetX = pos.x;
-      });
-
-      window.addEventListener('pointerup', () => {
-        pointerDown = false;
-        dragTargetX = null;
-      });
-
-      // Touch Buttons
-      function bindHoldButton(btn, keyName) {
-        btn.addEventListener('pointerdown', e => {
-          e.stopPropagation();
-          keys[keyName] = true;
-          btn.classList.add('active');
-        });
-        const release = () => {
-          keys[keyName] = false;
-          btn.classList.remove('active');
-        };
-        btn.addEventListener('pointerup', release);
-        btn.addEventListener('pointercancel', release);
-        btn.addEventListener('pointerleave', release);
-      }
-
-      bindHoldButton(document.getElementById('btnLeft'), 'left');
-      bindHoldButton(document.getElementById('btnRight'), 'right');
-
-      const btnAction = document.getElementById('btnAction');
-      btnAction.addEventListener('pointerdown', e => {
-        e.stopPropagation();
-        btnAction.classList.add('active');
-        triggerPrimaryAction();
-      });
-      ['pointerup', 'pointercancel', 'pointerleave'].forEach(evt => {
-        btnAction.addEventListener(evt, () => btnAction.classList.remove('active'));
-      });
-
-      // Keyboard Support
-      window.addEventListener('keydown', e => {
-        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
-        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
-        if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
-          e.preventDefault();
-          triggerPrimaryAction();
-        }
-      });
-
-      window.addEventListener('keyup', e => {
-        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
-        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
-      });
-
-      // Maestro Helper Controls
-      maestroBtn.addEventListener('click', () => {
-        maestroCard.classList.toggle('open');
-      });
-      maestroClose.addEventListener('click', () => {
-        maestroCard.classList.remove('open');
-      });
-
-      // Level Drawer Controls
-      function renderLevelDrawer() {
+      // Level-Liste im Menü aufbauen
+      function renderLevelList() {
         levelList.innerHTML = '';
         LEVELS.forEach((lvl, idx) => {
-          const item = document.createElement('button');
-          item.className = 'level-item' + (idx === currentLevelIndex ? ' active' : '');
-          item.innerHTML = `
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'level-item' + (idx === currentLevelIndex ? ' active' : '');
+          btn.innerHTML = `
             <div>
               <div class="level-item-title">${lvl.id}. ${lvl.title}</div>
               <div class="level-item-sub">${lvl.mechanic}</div>
             </div>
-            <span class="level-badge">${idx === currentLevelIndex ? 'Aktiv' : 'Spielen'}</span>
+            <span class="level-badge">I · ${lvl.id}/7</span>
           `;
-          item.addEventListener('click', () => {
+          btn.addEventListener('click', () => {
             levelDrawer.classList.remove('open');
-            maestroCard.classList.remove('open');
             loadLevel(idx);
           });
-          levelList.appendChild(item);
+          levelList.appendChild(btn);
         });
       }
 
-      document.getElementById('btnLevelMenu').addEventListener('click', () => {
-        renderLevelDrawer();
+      // Hold-Buttons (Links / Rechts)
+      function bindHoldButton(btn, keyName) {
+        const start = (e) => {
+          e.preventDefault();
+          keys[keyName] = true;
+          btn.classList.add('active');
+          hudTop.classList.add('quiet');
+        };
+        const end = (e) => {
+          if (e) e.preventDefault();
+          keys[keyName] = false;
+          btn.classList.remove('active');
+          hudTop.classList.remove('quiet');
+        };
+        btn.addEventListener('pointerdown', start);
+        btn.addEventListener('pointerup', end);
+        btn.addEventListener('pointerleave', end);
+        btn.addEventListener('pointercancel', end);
+      }
+
+      bindHoldButton(btnLeft, 'left');
+      bindHoldButton(btnRight, 'right');
+
+      btnAction.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        btnAction.classList.add('active');
+        triggerThreadAction();
+      });
+      const releaseAction = () => btnAction.classList.remove('active');
+      btnAction.addEventListener('pointerup', releaseAction);
+      btnAction.addEventListener('pointerleave', releaseAction);
+      btnAction.addEventListener('pointercancel', releaseAction);
+
+      // Direktes Tippen & Ziehen auf dem Canvas
+      canvas.addEventListener('pointerdown', (e) => {
+        pointerDown = true;
+        const rect = canvas.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / Math.max(1, rect.width);
+        const ny = (e.clientY - rect.top) / Math.max(1, rect.height);
+        dragTargetX = nx;
+        hudTop.classList.add('quiet');
+
+        // Prüfen, ob ein interaktiver Anker angetippt wurde
+        if (currentLevelIndex === 1 && Math.hypot(nx - state.anchor.x, ny - state.anchor.y) < 0.14) {
+          triggerThreadAction(nx, ny);
+        } else if (currentLevelIndex === 2 && Math.hypot(nx - state.pillar.x, ny - (state.pillar.topY + 0.08)) < 0.16) {
+          triggerThreadAction(nx, ny);
+        } else if (currentLevelIndex === 4) {
+          const hitAnc = state.swingAnchors.some(a => Math.hypot(nx - a.x, ny - a.y) < 0.14);
+          if (hitAnc) triggerThreadAction(nx, ny);
+        } else if (currentLevelIndex === 5) {
+          const hitStal = state.stalactites.some(s => Math.hypot(nx - s.x, ny - s.y) < 0.14);
+          const hitBoulder = Math.hypot(nx - state.boulder.x, ny - (groundBaseRatio - 0.04)) < 0.14;
+          if (hitStal || hitBoulder) triggerThreadAction(nx, ny);
+        } else if (currentLevelIndex === 6) {
+          const hitSeq = state.sequenceAnchors.some(a => Math.hypot(nx - a.x, ny - a.y) < 0.14);
+          if (hitSeq) triggerThreadAction(nx, ny);
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!pointerDown) return;
+        const rect = canvas.getBoundingClientRect();
+        dragTargetX = (e.clientX - rect.left) / Math.max(1, rect.width);
+      });
+
+      const stopCanvasPointer = () => {
+        pointerDown = false;
+        hudTop.classList.remove('quiet');
+      };
+      canvas.addEventListener('pointerup', stopCanvasPointer);
+      canvas.addEventListener('pointercancel', stopCanvasPointer);
+
+      // Tastatur-Unterstützung
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+        if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          triggerThreadAction();
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+      });
+
+      // Menü, Reset & Hilos Maestro Events
+      btnLevelMenu.addEventListener('click', () => {
+        maestroCard.classList.remove('open');
         levelDrawer.classList.add('open');
       });
-      document.getElementById('btnLevelBadge').addEventListener('click', () => {
-        renderLevelDrawer();
+
+      btnLevelBadge.addEventListener('click', () => {
+        maestroCard.classList.remove('open');
         levelDrawer.classList.add('open');
       });
-      document.getElementById('drawerClose').addEventListener('click', () => {
-        levelDrawer.classList.remove('open');
+
+      btnReset.addEventListener('click', () => {
+        loadLevel(currentLevelIndex);
+        playTone(330, 0.15, 'sine', 0.04);
       });
-      document.getElementById('drawerResume').addEventListener('click', () => {
+
+      drawerClose.addEventListener('click', () => levelDrawer.classList.remove('open'));
+      drawerResume.addEventListener('click', () => levelDrawer.classList.remove('open'));
+      drawerReset.addEventListener('click', () => {
         levelDrawer.classList.remove('open');
-      });
-      document.getElementById('btnReset').addEventListener('click', () => {
         loadLevel(currentLevelIndex);
       });
 
-      // Finale Local Zone Gift Storage (Zero GPS/Personal Data)
-      document.getElementById('btnSaveGift').addEventListener('click', () => {
-        const giftData = {
-          act: 1,
-          sigil: 'W_KNOT_AWAKENED',
-          savedAtDay: new Date().toISOString().slice(0, 10)
-        };
-        try {
-          localStorage.setItem('wifilo_act1_awakened', JSON.stringify(giftData));
-        } catch (_) {}
-        giftStatusText.textContent = '✓ Licht-Siegel lokal in der Zone gespeichert!';
-        playTone(780, 0.35);
+      maestroBtn.addEventListener('click', () => {
+        maestroCard.classList.toggle('open');
+        playTone(587.33, 0.14, 'sine', 0.035);
       });
 
-      document.getElementById('btnReplayAct').addEventListener('click', () => {
+      maestroClose.addEventListener('click', () => {
+        maestroCard.classList.remove('open');
+      });
+
+      // Zonen-Geschenk lokal speichern (ohne GPS / ohne Standortdaten)
+      btnSaveGift.addEventListener('click', () => {
+        const giftPayload = {
+          act: 1,
+          sigil: 'schattenturm_licht_siegel',
+          wovenAt: new Date().toISOString()
+        };
+        safeStorage.setItem(GIFT_KEY, JSON.stringify(giftPayload));
+        savedZoneGift = giftPayload;
+        updateGiftStatusUI();
+        giftStatusText.textContent = 'Gespeichert! Dein Licht-Siegel schimmert nun als stille Geister-Spur in der Zone.';
+        btnSaveGift.textContent = 'Licht-Siegel gespeichert ✓';
+        playTone(783.99, 0.35, 'sine', 0.065);
+      });
+
+      btnReplayAct.addEventListener('click', () => {
         finaleModal.classList.remove('open');
+        btnSaveGift.textContent = 'Licht-Siegel als Zonen-Geschenk speichern';
         loadLevel(0);
       });
 
-      // Start Act I
-      loadLevel(0);
-      requestAnimationFrame(frame);
+      // Resize-Beobachtung
+      window.addEventListener('resize', resize);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', resize);
+      }
+      if (typeof ResizeObserver !== 'undefined') {
+        try {
+          new ResizeObserver(() => resize()).observe(document.body);
+        } catch (_) {}
+      }
+
+      // Hauptschleife
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      // Sofortiger Start
+      function boot() {
+        loadSavedGift();
+        resize();
+        loadLevel(0);
+        render();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+      } else {
+        boot();
+      }
+      requestAnimationFrame(loop);
     })();
   </script>
 </body>
