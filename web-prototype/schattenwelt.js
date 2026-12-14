@@ -24,7 +24,7 @@
       blocks: []
     },
     {
-      size: 3, title: 'Der schmale Pfad',
+      size: 3, title: 'Der Schmale Pfad',
       endpoints: [
         { x: 0, y: 0, c: 'pink' },
         { x: 2, y: 2, c: 'pink' }
