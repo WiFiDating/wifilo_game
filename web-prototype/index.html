@@ -1,0 +1,1616 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>WiFilo · Akt I – Das Gewebe (Level 1–7)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --limbo-void: #050714;
+      --limbo-navy: #11143a;
+      --thread-pink: #ff6f91;
+      --thread-cyan: #6fd0ff;
+      --thread-yellow: #ffd166;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #03040a;
+      color: #f4f6ff;
+      overflow: hidden;
+    }
+    /* Canvas füllt den gesamten Bildschirm */
+    #weaveCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      touch-action: none;
+      z-index: 1;
+    }
+    /* Dezente Vignette über dem Vollbild-Canvas */
+    .limbo-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 48%, rgba(5, 7, 20, 0) 42%, rgba(2, 3, 10, 0.55) 100%);
+      z-index: 5;
+    }
+    @keyframes whisperFloat {
+      0% { opacity: 0; transform: translate(-50%, 6px); }
+      14% { opacity: 1; transform: translate(-50%, 0); }
+      84% { opacity: 1; transform: translate(-50%, 0); }
+      100% { opacity: 0; transform: translate(-50%, -4px); }
+    }
+    .whisper-anim { animation: whisperFloat 2.4s ease forwards; }
+    @keyframes modalReveal {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-reveal { animation: modalReveal 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  </style>
+</head>
+<body class="relative w-full h-full overflow-hidden">
+
+  <canvas id="weaveCanvas" aria-label="WiFilo Schattenwelt Spielfeld"></canvas>
+  <div class="limbo-vignette" aria-hidden="true"></div>
+
+  <!-- Silent UI: Level-Indikator + Reset -->
+  <div class="fixed top-4 right-4 z-20 flex items-center gap-2">
+    <button id="silentResetBtn" type="button" onclick="initLevel(currentLevelNum)"
+      aria-label="Aktuelles Level zurücksetzen" title="Level zurücksetzen"
+      class="w-9 h-9 rounded-full flex items-center justify-center text-[#d7ddff]/85 hover:text-white bg-[#11143a]/55 hover:bg-[#11143a]/85 border border-white/15 backdrop-blur-md transition-all duration-300 active:scale-95">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+        <path d="M3 3v5h5" />
+      </svg>
+    </button>
+    <button id="silentLevelPill" type="button" onclick="openPauseMenu()"
+      aria-label="Aktuelles Level anzeigen"
+      class="px-3.5 py-2 rounded-full text-xs font-medium tracking-widest uppercase text-[#d7ddff]/85 hover:text-white bg-[#11143a]/55 hover:bg-[#11143a]/85 border border-white/15 backdrop-blur-md transition-all duration-300">
+      I · <span id="hudLevelNum">1</span>/7
+    </button>
+  </div>
+
+  <div id="whisperToast" role="status" aria-live="polite"
+    class="fixed top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none hidden px-4 py-1.5 rounded-full text-xs font-medium tracking-wide bg-[#11143a]/92 border border-[#ff6f91]/45 text-[#ffd2de] shadow-lg backdrop-blur-md whitespace-nowrap"></div>
+
+  <div id="visitorBanner"
+    class="fixed bottom-5 left-4 z-20 hidden max-w-[calc(100vw-100px)] px-3.5 py-2 rounded-2xl bg-[#11143a]/88 border border-[#6fd0ff]/35 backdrop-blur-md text-xs text-[#cfe8ff] flex items-center gap-2.5 shadow-xl">
+    <span class="w-2 h-2 rounded-full bg-[#6fd0ff] animate-pulse shrink-0"></span>
+    <span class="truncate">Zonen-Geschenk entdeckt · Webe die Vorlage nach</span>
+    <button type="button" onclick="exitVisitorReplay()"
+      class="ml-auto px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[11px] text-white shrink-0">Beenden</button>
+  </div>
+
+  <!-- Hilos Maestro -->
+  <button id="maestroBtn" type="button" onclick="toggleMaestroTip()"
+    aria-label="Hilos Maestro Hinweis anzeigen" title="Hilos Maestro"
+    style="right: 20px; bottom: 20px;"
+    class="fixed z-20 w-[52px] h-[52px] rounded-full bg-[#11143a] border border-[#ff6f91]/60 hover:border-[#6fd0ff] shadow-[0_10px_28px_rgba(0,0,0,0.8)] flex items-center justify-center transition-transform duration-200 active:scale-95">
+    <svg width="32" height="32" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="18" cy="18" r="17" fill="#11143a" />
+      <path d="M12.5 7.5C15.8 5.2 20.2 5.2 23.5 7.5" stroke="#6fd0ff" stroke-width="2" stroke-linecap="round" />
+      <path d="M10.5 15L18 8.2L25.5 15H10.5Z" fill="#ff6f91" />
+      <rect x="8.5" y="14.5" width="19" height="2.4" rx="1.2" fill="#6fd0ff" />
+      <circle cx="14.5" cy="21.2" r="1.4" fill="#f4f6ff" />
+      <circle cx="21.5" cy="21.2" r="1.4" fill="#f4f6ff" />
+      <line x1="15.2" y1="25.2" x2="20.8" y2="25.2" stroke="#f4f6ff" stroke-width="1.8" stroke-linecap="round" />
+    </svg>
+  </button>
+
+  <aside id="maestroPopover" role="dialog" aria-label="Hilos Maestro Tipp"
+    style="right: 20px; bottom: 82px;"
+    class="fixed z-30 hidden w-[min(310px,calc(100vw-40px))] rounded-2xl bg-[#0c0f2b]/95 border border-[#6fd0ff]/35 p-4 shadow-2xl backdrop-blur-xl modal-reveal">
+    <div class="flex items-center justify-between mb-1.5">
+      <span class="text-xs font-semibold tracking-wider uppercase text-[#6fd0ff]">Hilos Maestro</span>
+      <button type="button" onclick="toggleMaestroTip(false)" aria-label="Tipp schließen"
+        class="w-6 h-6 rounded-full flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 text-sm">✕</button>
+    </div>
+    <p id="maestroLevelName" class="text-xs font-semibold text-[#ff6f91] mb-1">Level 1 · Erwachen</p>
+    <p id="maestroHintBody" class="text-xs leading-relaxed text-[#dce2ff]">Ziehe einen leuchtenden Faden von einem Startpunkt zu seinem Zielpunkt.</p>
+  </aside>
+
+  <!-- Pause / Akt I Übersicht -->
+  <div id="pauseModal" role="dialog" aria-modal="true" aria-label="Akt I Übersicht"
+    class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-[#03040c]/80 backdrop-blur-md">
+    <div class="w-full max-w-sm rounded-3xl bg-[#0d102e]/95 border border-white/12 p-5 shadow-2xl modal-reveal">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <svg width="28" height="28" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="48" height="48" rx="12" fill="#11143a" />
+            <path d="M14 15C19.8 10.5 28.2 10.5 34 15" stroke="#ff6f91" stroke-width="3.2" stroke-linecap="round" />
+            <path d="M17.5 19.5C21.4 16.5 26.6 16.5 30.5 19.5" stroke="#6fd0ff" stroke-width="3.2" stroke-linecap="round" />
+            <path d="M12 24L18.5 35L24 27.5" stroke="#ff6f91" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M36 24L29.5 35L24 27.5" stroke="#6fd0ff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <div>
+            <h1 class="text-sm font-bold tracking-wider uppercase text-white">WiFilo · Akt I</h1>
+            <p class="text-[11px] text-[#9aa3cc]">Das Gewebe (Q33 · Leere Zone)</p>
+          </div>
+        </div>
+        <button type="button" onclick="closePauseMenu()" aria-label="Weiterspielen"
+          class="w-8 h-8 rounded-full bg-white/8 hover:bg-white/15 flex items-center justify-center text-white/80 text-sm">✕</button>
+      </div>
+
+      <div class="mb-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-medium uppercase tracking-wider text-[#9aa3cc]">Kapitel wählen</span>
+          <span id="solvedCounterLabel" class="text-[11px] text-[#6fd0ff]">0 / 7 gewebt</span>
+        </div>
+        <div id="pauseLevelList" class="grid grid-cols-1 gap-1.5 max-h-56 overflow-y-auto pr-0.5"></div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 mb-3">
+        <button type="button" onclick="restartCurrentLevel()"
+          class="py-2.5 px-3 rounded-2xl bg-[#11143a] hover:bg-[#191e52] border border-[#ff6f91]/50 text-xs font-semibold text-[#ff6f91] transition">Level neu starten</button>
+        <button id="soundToggleBtn" type="button" onclick="toggleSound()"
+          class="py-2.5 px-3 rounded-2xl bg-[#11143a] hover:bg-[#191e52] border border-white/15 text-xs font-semibold text-[#dce2ff] transition">Klang: An</button>
+      </div>
+
+      <div id="menuGiftBox" class="rounded-2xl bg-[#07091b] border border-white/10 p-3 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-[11px] font-semibold text-[#6fd0ff]">Lokales Zonen-Geschenk</p>
+          <p id="menuGiftStatus" class="text-[11px] text-[#9aa3cc] truncate">Noch kein Muster in der Zone gespeichert.</p>
+        </div>
+        <button id="menuTryGiftBtn" type="button" onclick="startVisitorReplayFromMenu()"
+          class="hidden shrink-0 px-3 py-1.5 rounded-xl bg-[#6fd0ff]/15 hover:bg-[#6fd0ff]/25 border border-[#6fd0ff]/40 text-[11px] font-semibold text-[#6fd0ff]">Als Besucher testen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Complete -->
+  <div id="levelCompleteModal" role="dialog" aria-modal="true" aria-label="Level abgeschlossen"
+    class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-[#03040c]/75 backdrop-blur-sm">
+    <div class="w-full max-w-xs rounded-3xl bg-[#0e1233]/95 border border-[#6fd0ff]/45 p-6 text-center shadow-2xl modal-reveal">
+      <div class="w-11 h-11 mx-auto mb-3 rounded-full bg-[#6fd0ff]/15 border border-[#6fd0ff]/40 flex items-center justify-center text-[#6fd0ff]">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+      </div>
+      <p id="completeSubTitle" class="text-[11px] uppercase tracking-widest text-[#ff6f91] font-semibold mb-1">Level 1 · Erwachen</p>
+      <h2 class="text-lg font-bold text-white mb-2">Faden verbunden</h2>
+      <p id="completeDescription" class="text-xs leading-relaxed text-[#c4cbe8] mb-5">Der Lichtfaden schwingt ruhig in der Schattenwelt.</p>
+      <div class="flex gap-2.5">
+        <button type="button" onclick="replayAfterComplete()"
+          class="flex-1 py-2.5 px-3 rounded-2xl bg-white/8 hover:bg-white/15 text-xs font-semibold text-[#dce2ff] transition">Nochmal</button>
+        <button type="button" onclick="advanceToNextLevel()"
+          class="flex-1 py-2.5 px-3 rounded-2xl bg-gradient-to-r from-[#ff6f91] to-[#6fd0ff] text-xs font-bold text-[#050714] shadow-lg transition active:scale-95">Weiter</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Akt I Finale -->
+  <div id="finaleModal" role="dialog" aria-modal="true" aria-label="Akt I Finale – Zonen-Geschenk"
+    class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-[#03040c]/80 backdrop-blur-md">
+    <div class="w-full max-w-sm rounded-3xl bg-[#0e1233]/95 border border-[#ff6f91]/55 p-6 text-center shadow-[0_24px_64px_rgba(0,0,0,0.9)] modal-reveal">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ff6f91]/15 border border-[#ff6f91]/35 text-[11px] font-semibold text-[#ff6f91] mb-3">Akt I · Das Herz der Zone</div>
+      <h2 class="text-base font-bold leading-snug text-white mb-2.5">Muster gewebt! Möchtest du dieses Muster als Geschenk in der Zone hinterlassen?</h2>
+      <p class="text-xs leading-relaxed text-[#b7bfdf] mb-4">Datenschutz-Garantie: Es wird ausschließlich dein anonymes Koordinaten-Muster lokal hinterlegt – ohne Namen, Profil oder GPS-Daten.</p>
+
+      <div id="finaleActionState" class="space-y-2.5">
+        <button type="button" onclick="confirmSaveZoneGift()"
+          class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-[#ff6f91] to-[#6fd0ff] text-xs font-bold text-[#050714] shadow-lg transition active:scale-95">Ja, als Zonen-Geschenk speichern</button>
+        <button type="button" onclick="skipSaveZoneGift()"
+          class="w-full py-2.5 px-4 rounded-2xl bg-white/8 hover:bg-white/14 text-xs font-medium text-[#c4cbe8] transition">Ohne Speichern abschließen</button>
+      </div>
+
+      <div id="finaleSavedState" class="hidden space-y-2.5">
+        <div class="rounded-2xl bg-[#07091b] border border-[#6fd0ff]/35 p-3 text-xs text-[#6fd0ff]">Geschenk in dieser Zone hinterlegt! Der nächste Besucher sieht dein Gewebe als Vorlage.</div>
+        <button type="button" onclick="simulateNextVisitorEntry()"
+          class="w-full py-3 px-4 rounded-2xl bg-[#6fd0ff] hover:bg-[#89daff] text-xs font-bold text-[#050714] shadow-lg transition active:scale-95">Nächster Besucher betritt Zone (Vorlage nachweben)</button>
+        <button type="button" onclick="closeFinaleAndReset()"
+          class="w-full py-2 px-4 rounded-2xl bg-white/8 hover:bg-white/14 text-xs font-medium text-[#c4cbe8] transition">Zurück zu Level 1</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  /**
+   * WiFilo · Akt I – „Das Gewebe“ (Level 1–7)
+   * Vollbild-Canvas mit Limbo-Landschaften + zentriertem Spielfeld
+   */
+  const ZONE_GIFT_KEY = 'wifilo_zone_gift_act1';
+  const COLOR_PINK = '#ff6f91';
+  const COLOR_CYAN = '#6fd0ff';
+  const COLOR_YELLOW = '#ffd166';
+
+  const canvas = document.getElementById('weaveCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const hudLevelNum = document.getElementById('hudLevelNum');
+  const whisperToast = document.getElementById('whisperToast');
+  const visitorBanner = document.getElementById('visitorBanner');
+  const maestroPopover = document.getElementById('maestroPopover');
+  const maestroLevelName = document.getElementById('maestroLevelName');
+  const maestroHintBody = document.getElementById('maestroHintBody');
+  const pauseModal = document.getElementById('pauseModal');
+  const pauseLevelList = document.getElementById('pauseLevelList');
+  const solvedCounterLabel = document.getElementById('solvedCounterLabel');
+  const soundToggleBtn = document.getElementById('soundToggleBtn');
+  const menuGiftStatus = document.getElementById('menuGiftStatus');
+  const menuTryGiftBtn = document.getElementById('menuTryGiftBtn');
+  const levelCompleteModal = document.getElementById('levelCompleteModal');
+  const finaleModal = document.getElementById('finaleModal');
+  const finaleActionState = document.getElementById('finaleActionState');
+  const finaleSavedState = document.getElementById('finaleSavedState');
+
+  const LEVELS = {
+    1: {
+      id: 1, size: 3, title: 'Erwachen',
+      subtitle: 'Tutorial · 3×3 · 1 Faden',
+      hint: 'Ziehe den pinken Faden waagerecht und senkrecht vom Startpunkt oben links (0,0) zum Ziel unten rechts (2,2).',
+      completeText: 'Der erste Lichtfaden ist erwacht und pulsiert ruhig im Nebel.',
+      pairs: [{ id: 'pink', color: COLOR_PINK, start: { x: 0, y: 0 }, end: { x: 2, y: 2 } }],
+      blocks: []
+    },
+    2: {
+      id: 2, size: 3, title: 'Um die Ecke',
+      subtitle: '1 Blockade · 3×3 · 1 Faden',
+      hint: 'Eine Schattenblockade versperrt die Mitte (1,1). Denke um die Ecke und führe den Faden von (0,0) nach (2,2).',
+      completeText: 'Du hast die zentrale Blockade geschickt umgangen.',
+      pairs: [{ id: 'pink', color: COLOR_PINK, start: { x: 0, y: 0 }, end: { x: 2, y: 2 } }],
+      blocks: [{ x: 1, y: 1 }]
+    },
+    3: {
+      id: 3, size: 4, title: 'Enge Bahnen',
+      subtitle: 'Platzmangel · 4×4 · 2 Fäden',
+      hint: 'Führe Pink von (0,0) nach (0,3) und Cyan von (3,0) nach (3,3) auf engem Raum, ohne dass sich die Fäden kreuzen.',
+      completeText: 'Beide Fäden füllen den engen Raum, ohne sich zu kreuzen.',
+      pairs: [
+        { id: 'pink', color: COLOR_PINK, start: { x: 0, y: 0 }, end: { x: 0, y: 3 } },
+        { id: 'cyan', color: COLOR_CYAN, start: { x: 3, y: 0 }, end: { x: 3, y: 3 } }
+      ],
+      blocks: []
+    },
+    4: {
+      id: 4, size: 4, title: 'Blinder Nebel',
+      subtitle: 'Dunkelheit · 4×4 · 2 Fäden',
+      hint: 'Fast das gesamte Feld liegt im Dunkeln. Nur Startpunkte und die unmittelbare Nähe deiner Fadenspitze leuchten auf. Vertraue deinem Plan!',
+      completeText: 'Blindes Vertrauen: Beide Fäden haben ihr Ziel in der Dunkelheit gefunden.',
+      fogMode: true,
+      pairs: [
+        { id: 'pink', color: COLOR_PINK, start: { x: 0, y: 0 }, end: { x: 3, y: 3 } },
+        { id: 'cyan', color: COLOR_CYAN, start: { x: 3, y: 0 }, end: { x: 0, y: 3 } }
+      ],
+      blocks: []
+    },
+    5: {
+      id: 5, size: 4, title: 'Das Sternennetz',
+      subtitle: '3 Fäden · 4×4 · Sternblockade',
+      hint: 'Eine sternförmige Schattenblockade liegt in der Mitte. Webe Pink, Cyan und Gelb gleichzeitig, ohne dass sich Wege kreuzen.',
+      completeText: 'Drei Fäden – Pink, Cyan und Gelb – schwingen harmonisch um den Schattenstern.',
+      starCenter: true,
+      pairs: [
+        { id: 'pink', color: COLOR_PINK, start: { x: 0, y: 0 }, end: { x: 3, y: 1 } },
+        { id: 'yellow', color: COLOR_YELLOW, start: { x: 0, y: 1 }, end: { x: 3, y: 2 } },
+        { id: 'cyan', color: COLOR_CYAN, start: { x: 0, y: 3 }, end: { x: 3, y: 3 } }
+      ],
+      blocks: [{ x: 1, y: 1 }, { x: 2, y: 2 }]
+    },
+    6: {
+      id: 6, size: 5, title: 'Das Schattenkreuz',
+      subtitle: 'Schattenkreuz · 5×5 · 2 Fäden',
+      hint: 'Ein großes Schattenkreuz blockiert die Mitte. Plane lange, gewundene Wege um das Schattenkreuz herum.',
+      completeText: 'Das große Schattenkreuz wurde in langen Bahnen umwoben.',
+      pairs: [
+        { id: 'pink', color: COLOR_PINK, start: { x: 0, y: 0 }, end: { x: 4, y: 4 } },
+        { id: 'cyan', color: COLOR_CYAN, start: { x: 4, y: 0 }, end: { x: 0, y: 4 } }
+      ],
+      blocks: [
+        { x: 2, y: 1 }, { x: 1, y: 2 }, { x: 2, y: 2 }, { x: 3, y: 2 }, { x: 2, y: 3 }
+      ]
+    },
+    7: {
+      id: 7, size: 5, title: 'Das Herz der Zone',
+      subtitle: 'Web-Knoten · 5×5 · Finale',
+      hint: 'Das Herz in der Mitte (2,2) ist blockiert. Führe beide Fäden durch den gepunkteten Web-Knoten (1,1), damit sie sich kreuzen, ohne sich zu berühren.',
+      completeText: 'Das Herz der Zone pulsiert in Pink und Cyan!',
+      heartCenter: { x: 2, y: 2 },
+      pairs: [
+        { id: 'pink', color: COLOR_PINK, start: { x: 0, y: 1 }, end: { x: 4, y: 4 } },
+        { id: 'cyan', color: COLOR_CYAN, start: { x: 1, y: 0 }, end: { x: 0, y: 4 } }
+      ],
+      blocks: [
+        { x: 2, y: 2 }, { x: 0, y: 0 }, { x: 2, y: 0 }, { x: 0, y: 2 },
+        { x: 4, y: 2 }, { x: 2, y: 3 }, { x: 2, y: 4 }
+      ],
+      bridges: [{ x: 1, y: 1 }]
+    }
+  };
+
+  let currentLevelNum = 1;
+  let solvedLevels = new Set();
+  let soundEnabled = true;
+
+  let completedPaths = {};
+  let activeStroke = null;
+  let isDragging = false;
+  let pointerPos = null;
+
+  let rejectShake = { active: false, startTime: 0, x: 0, y: 0 };
+  let finaleBoardPulseStart = 0;
+
+  let storedZoneGift = null;
+  let isVisitorReplayMode = false;
+
+  let canvasW = window.innerWidth || 360;
+  let canvasH = window.innerHeight || 640;
+  let boardGeom = { sizePx: 300, padding: 45, step: 80, offsetX: 30, offsetY: 150 };
+
+  const fogParticles = Array.from({ length: 18 }, (_, i) => ({
+    nx: Math.random(), ny: Math.random(),
+    r: 1.4 + (i % 4) * 0.9,
+    vx: (Math.random() - 0.5) * 0.012,
+    vy: -0.004 - Math.random() * 0.010,
+    alpha: 0.14 + (i % 4) * 0.055,
+    color: i % 2 === 0 ? COLOR_PINK : COLOR_CYAN,
+    phase: Math.random() * Math.PI * 2
+  }));
+
+  let audioCtx = null;
+  function playLimboTone(type) {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      if (type === 'step') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(440, now + 0.07);
+        gain.gain.setValueAtTime(0.03, now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.08);
+        osc.start(now); osc.stop(now + 0.085);
+      } else if (type === 'reject') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.12);
+        gain.gain.setValueAtTime(0.045, now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.13);
+        osc.start(now); osc.stop(now + 0.14);
+      } else if (type === 'connect') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.28);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.42);
+        osc.start(now); osc.stop(now + 0.44);
+      } else if (type === 'finale') {
+        [523.25, 659.25, 783.99].forEach((freq, idx) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(freq, now + idx * 0.09);
+          g.gain.setValueAtTime(0.06, now + idx * 0.09);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + idx * 0.09 + 0.65);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(now + idx * 0.09); o.stop(now + idx * 0.09 + 0.68);
+        });
+      }
+    } catch (e) {}
+  }
+
+  let whisperTimer = null;
+  function showWhisper(text) {
+    whisperToast.textContent = text;
+    whisperToast.classList.remove('hidden', 'whisper-anim');
+    void whisperToast.offsetWidth;
+    whisperToast.classList.add('whisper-anim');
+    clearTimeout(whisperTimer);
+    whisperTimer = setTimeout(() => whisperToast.classList.add('hidden'), 2400);
+  }
+
+  function loadStoredZoneGift() {
+    try {
+      const raw = localStorage.getItem(ZONE_GIFT_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.paths) && parsed.paths.length > 0) {
+        storedZoneGift = parsed;
+      }
+    } catch (e) {}
+    updateZoneGiftMenuUI();
+  }
+
+  function updateZoneGiftMenuUI() {
+    if (storedZoneGift) {
+      menuGiftStatus.textContent = 'Anonymes 5×5 Zonen-Muster bereit.';
+      menuTryGiftBtn.classList.remove('hidden');
+    } else {
+      menuGiftStatus.textContent = 'Noch kein Muster in der Zone gespeichert.';
+      menuTryGiftBtn.classList.add('hidden');
+    }
+  }
+
+  function updateCanvasDimensions() {
+    if (!canvas || !ctx) return;
+    canvasW = Math.max(300, window.innerWidth || 360);
+    canvasH = Math.max(420, window.innerHeight || 640);
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+
+    canvas.width = Math.round(canvasW * dpr);
+    canvas.height = Math.round(canvasH * dpr);
+    canvas.style.width = canvasW + 'px';
+    canvas.style.height = canvasH + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const def = LEVELS[currentLevelNum] || LEVELS[1];
+    const maxBoard = Math.min(canvasW - 40, canvasH - 190, 440);
+    const sizePx = Math.max(240, Math.floor(maxBoard));
+    const pad = Math.round(sizePx * 0.15);
+    const step = def.size > 1 ? (sizePx - 2 * pad) / (def.size - 1) : 0;
+    const offsetX = Math.round((canvasW - sizePx) / 2);
+    const offsetY = Math.round((canvasH - sizePx) / 2 - 8);
+    boardGeom = { sizePx, padding: pad, step, offsetX, offsetY };
+  }
+
+  function gridToPx(gx, gy) {
+    return {
+      x: boardGeom.offsetX + boardGeom.padding + gx * boardGeom.step,
+      y: boardGeom.offsetY + boardGeom.padding + gy * boardGeom.step
+    };
+  }
+
+  function initLevel(lvlNum) {
+    currentLevelNum = Math.max(1, Math.min(7, lvlNum));
+    const def = LEVELS[currentLevelNum];
+    completedPaths = {};
+    activeStroke = null;
+    isDragging = false;
+    pointerPos = null;
+    finaleBoardPulseStart = 0;
+    hudLevelNum.textContent = String(currentLevelNum);
+    maestroLevelName.textContent = `Level ${currentLevelNum} · ${def.title}`;
+    maestroHintBody.textContent = isVisitorReplayMode && currentLevelNum === 7
+      ? 'Besucher-Modus: Webe das hinterlassene Zonen-Geschenk entlang der gepunkteten Spur nach.'
+      : def.hint;
+    visitorBanner.classList.toggle('hidden', !(isVisitorReplayMode && currentLevelNum === 7));
+    levelCompleteModal.classList.add('hidden');
+    levelCompleteModal.classList.remove('flex');
+    finaleModal.classList.add('hidden');
+    finaleModal.classList.remove('flex');
+    updateCanvasDimensions();
+    renderPauseLevelList();
+  }
+
+  function isBlocked(gx, gy) {
+    return (LEVELS[currentLevelNum].blocks || []).some(b => b.x === gx && b.y === gy);
+  }
+  function isBridgeCell(gx, gy) {
+    return (LEVELS[currentLevelNum].bridges || []).some(br => br.x === gx && br.y === gy);
+  }
+  function getEndpointInfo(gx, gy) {
+    const pairs = LEVELS[currentLevelNum].pairs || [];
+    for (const p of pairs) {
+      if (p.start.x === gx && p.start.y === gy) return { pair: p, role: 'start' };
+      if (p.end.x === gx && p.end.y === gy) return { pair: p, role: 'end' };
+    }
+    return null;
+  }
+
+  function isCellOccupiedByCompleted(gx, gy, currentPairId, prevCell = null) {
+    for (const [id, path] of Object.entries(completedPaths)) {
+      if (id === currentPairId) continue;
+      const idx = path.cells.findIndex(c => c.x === gx && c.y === gy);
+      if (idx === -1) continue;
+      if (!isBridgeCell(gx, gy)) return true;
+      if (idx > 0 && idx < path.cells.length - 1 && prevCell) {
+        const oP = path.cells[idx - 1], oN = path.cells[idx + 1];
+        const oH = oP.y === gy && oN.y === gy;
+        const oV = oP.x === gx && oN.x === gx;
+        const iH = prevCell.y === gy;
+        const iV = prevCell.x === gx;
+        if ((oH && iV) || (oV && iH)) return false;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function isValidBridgeExit(prevCell, nextCell, currentPairId) {
+    if (!isBridgeCell(prevCell.x, prevCell.y)) return true;
+    for (const [id, path] of Object.entries(completedPaths)) {
+      if (id === currentPairId) continue;
+      const idx = path.cells.findIndex(c => c.x === prevCell.x && c.y === prevCell.y);
+      if (idx === -1) continue;
+      const before = activeStroke.cells[activeStroke.cells.length - 2];
+      if (!before) return false;
+      const sH = before.y === prevCell.y && nextCell.y === prevCell.y;
+      const sV = before.x === prevCell.x && nextCell.x === prevCell.x;
+      return sH || sV;
+    }
+    return true;
+  }
+
+  function getPointerCanvasPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const t = e.touches && e.touches.length ? e.touches[0] : (e.changedTouches && e.changedTouches.length ? e.changedTouches[0] : e);
+    return {
+      x: (t.clientX - rect.left) * (canvasW / rect.width),
+      y: (t.clientY - rect.top) * (canvasH / rect.height)
+    };
+  }
+
+  function findGridCellNear(px, py) {
+    const def = LEVELS[currentLevelNum];
+    const hitR = Math.max(20, boardGeom.step * 0.43);
+    let best = null, bestD = Infinity;
+    for (let gy = 0; gy < def.size; gy++) {
+      for (let gx = 0; gx < def.size; gx++) {
+        const c = gridToPx(gx, gy);
+        const d = Math.hypot(c.x - px, c.y - py);
+        if (d <= hitR && d < bestD) { bestD = d; best = { x: gx, y: gy }; }
+      }
+    }
+    return best;
+  }
+
+  function triggerRejectFeedback(gx, gy, msg) {
+    const pos = gridToPx(gx, gy);
+    rejectShake = { active: true, startTime: performance.now(), x: pos.x, y: pos.y };
+    playLimboTone('reject');
+    if (msg) showWhisper(msg);
+  }
+
+  function handlePointerDown(e) {
+    if (!pauseModal.classList.contains('hidden') ||
+        !levelCompleteModal.classList.contains('hidden') ||
+        !finaleModal.classList.contains('hidden')) return;
+    e.preventDefault();
+    if (!maestroPopover.classList.contains('hidden')) toggleMaestroTip(false);
+    const pos = getPointerCanvasPos(e);
+    pointerPos = pos;
+    const cell = findGridCellNear(pos.x, pos.y);
+    if (!cell) return;
+    if (isBlocked(cell.x, cell.y)) {
+      triggerRejectFeedback(cell.x, cell.y, 'Schattenwurzel blockiert dieses Feld');
+      return;
+    }
+    const ep = getEndpointInfo(cell.x, cell.y);
+    if (ep) {
+      delete completedPaths[ep.pair.id];
+      isDragging = true;
+      activeStroke = {
+        id: ep.pair.id, color: ep.pair.color, originRole: ep.role,
+        cells: [{ x: cell.x, y: cell.y }]
+      };
+      playLimboTone('step');
+    }
+  }
+
+  function handlePointerMove(e) {
+    if (!isDragging || !activeStroke) return;
+    e.preventDefault();
+    const pos = getPointerCanvasPos(e);
+    pointerPos = pos;
+    const cell = findGridCellNear(pos.x, pos.y);
+    if (!cell) return;
+    const last = activeStroke.cells[activeStroke.cells.length - 1];
+    if (last.x === cell.x && last.y === cell.y) return;
+    if (activeStroke.cells.some(c => c.x === cell.x && c.y === cell.y)) {
+      const now = performance.now();
+      if (!rejectShake.active || now - rejectShake.startTime > 380) {
+        triggerRejectFeedback(cell.x, cell.y, 'Kein Rückwärtsziehen · Tippe Startknoten zum Neuansetzen');
+      }
+      return;
+    }
+    const dx = Math.abs(last.x - cell.x), dy = Math.abs(last.y - cell.y);
+    if (dx + dy !== 1) {
+      if (dx === 1 && dy === 1) {
+        const now = performance.now();
+        if (!rejectShake.active || now - rejectShake.startTime > 420) {
+          triggerRejectFeedback(cell.x, cell.y, 'Nur waagerecht oder senkrecht ziehen');
+        }
+      }
+      return;
+    }
+    if (isBlocked(cell.x, cell.y)) {
+      triggerRejectFeedback(cell.x, cell.y, 'Schattenwurzel versperrt den Weg');
+      return;
+    }
+    if (!isValidBridgeExit(last, cell, activeStroke.id)) {
+      triggerRejectFeedback(cell.x, cell.y, 'Im Web-Knoten geradeaus kreuzen');
+      return;
+    }
+    if (isCellOccupiedByCompleted(cell.x, cell.y, activeStroke.id, last)) {
+      triggerRejectFeedback(cell.x, cell.y, 'Fäden dürfen sich nicht berühren');
+      return;
+    }
+    const ep = getEndpointInfo(cell.x, cell.y);
+    if (ep) {
+      if (ep.pair.id !== activeStroke.id) {
+        triggerRejectFeedback(cell.x, cell.y, 'Fremder Lichtknoten');
+        return;
+      }
+      if (ep.role !== activeStroke.originRole) {
+        activeStroke.cells.push({ x: cell.x, y: cell.y });
+        completedPaths[activeStroke.id] = {
+          id: activeStroke.id, color: activeStroke.color,
+          cells: [...activeStroke.cells], pulseStart: performance.now()
+        };
+        activeStroke = null; isDragging = false; pointerPos = null;
+        playLimboTone('connect');
+        checkLevelVictory();
+        return;
+      }
+    }
+    activeStroke.cells.push({ x: cell.x, y: cell.y });
+    playLimboTone('step');
+  }
+
+  function handlePointerUp(e) {
+    if (!isDragging) return;
+    if (e) e.preventDefault();
+    activeStroke = null; isDragging = false; pointerPos = null;
+  }
+
+  function checkLevelVictory() {
+    const def = LEVELS[currentLevelNum];
+    const all = def.pairs.every(p => Boolean(completedPaths[p.id]));
+    if (!all) return;
+    solvedLevels.add(currentLevelNum);
+    renderPauseLevelList();
+    if (currentLevelNum === 7) {
+      finaleBoardPulseStart = performance.now();
+      playLimboTone('finale');
+      setTimeout(() => {
+        if (isVisitorReplayMode) {
+          showWhisper('Zonen-Geschenk erfolgreich nachgewebt!');
+          setTimeout(() => {
+            isVisitorReplayMode = false;
+            visitorBanner.classList.add('hidden');
+            finaleActionState.classList.add('hidden');
+            finaleSavedState.classList.remove('hidden');
+            finaleModal.classList.remove('hidden');
+            finaleModal.classList.add('flex');
+          }, 900);
+        } else {
+          finaleActionState.classList.remove('hidden');
+          finaleSavedState.classList.add('hidden');
+          finaleModal.classList.remove('hidden');
+          finaleModal.classList.add('flex');
+        }
+      }, 750);
+    } else {
+      setTimeout(() => {
+        document.getElementById('completeSubTitle').textContent = `Level ${currentLevelNum} · ${def.title}`;
+        document.getElementById('completeDescription').textContent = def.completeText;
+        levelCompleteModal.classList.remove('hidden');
+        levelCompleteModal.classList.add('flex');
+      }, 520);
+    }
+  }
+
+  function confirmSaveZoneGift() {
+    const pattern = Object.values(completedPaths).map(p => ({
+      id: p.id, color: p.color, cells: p.cells.map(c => ({ x: c.x, y: c.y }))
+    }));
+    const gift = { size: 5, paths: pattern };
+    try {
+      localStorage.setItem(ZONE_GIFT_KEY, JSON.stringify(gift));
+      storedZoneGift = gift;
+      updateZoneGiftMenuUI();
+    } catch (e) { storedZoneGift = gift; }
+    finaleActionState.classList.add('hidden');
+    finaleSavedState.classList.remove('hidden');
+    playLimboTone('connect');
+  }
+
+  function skipSaveZoneGift() {
+    finaleModal.classList.add('hidden');
+    finaleModal.classList.remove('flex');
+    initLevel(1);
+  }
+
+  function simulateNextVisitorEntry() {
+    if (!storedZoneGift) return;
+    isVisitorReplayMode = true;
+    finaleModal.classList.add('hidden');
+    finaleModal.classList.remove('flex');
+    initLevel(7);
+    showWhisper('Neuer Besucher betritt die Zone · Vorlage sichtbar');
+  }
+
+  function startVisitorReplayFromMenu() {
+    closePauseMenu();
+    simulateNextVisitorEntry();
+  }
+
+  function exitVisitorReplay() {
+    isVisitorReplayMode = false;
+    visitorBanner.classList.add('hidden');
+    initLevel(7);
+  }
+
+  function closeFinaleAndReset() {
+    isVisitorReplayMode = false;
+    finaleModal.classList.add('hidden');
+    finaleModal.classList.remove('flex');
+    initLevel(1);
+  }
+
+  function openPauseMenu() {
+    toggleMaestroTip(false);
+    renderPauseLevelList();
+    pauseModal.classList.remove('hidden');
+    pauseModal.classList.add('flex');
+  }
+  function closePauseMenu() {
+    pauseModal.classList.add('hidden');
+    pauseModal.classList.remove('flex');
+  }
+  function restartCurrentLevel() { closePauseMenu(); initLevel(currentLevelNum); }
+  function replayAfterComplete() {
+    levelCompleteModal.classList.add('hidden');
+    levelCompleteModal.classList.remove('flex');
+    initLevel(currentLevelNum);
+  }
+  function advanceToNextLevel() {
+    levelCompleteModal.classList.add('hidden');
+    levelCompleteModal.classList.remove('flex');
+    initLevel(currentLevelNum < 7 ? currentLevelNum + 1 : 1);
+  }
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    soundToggleBtn.textContent = soundEnabled ? 'Klang: An' : 'Klang: Aus';
+    if (soundEnabled) playLimboTone('step');
+  }
+  function toggleMaestroTip(forceState) {
+    const open = typeof forceState === 'boolean' ? forceState : maestroPopover.classList.contains('hidden');
+    maestroPopover.classList.toggle('hidden', !open);
+  }
+
+  function renderPauseLevelList() {
+    solvedCounterLabel.textContent = `${solvedLevels.size} / 7 gewebt`;
+    pauseLevelList.innerHTML = '';
+    for (let i = 1; i <= 7; i++) {
+      const def = LEVELS[i];
+      const isCurrent = i === currentLevelNum;
+      const isDone = solvedLevels.has(i);
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = `w-full px-3 py-2 rounded-xl flex items-center justify-between text-left border transition ${
+        isCurrent ? 'bg-[#171c4d] border-[#6fd0ff]/60 text-white'
+                  : 'bg-[#090c24] hover:bg-[#11153b] border-white/8 text-[#c4cbe8]'
+      }`;
+      row.innerHTML = `
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 ${
+            isDone ? 'bg-[#6fd0ff]/20 text-[#6fd0ff] border border-[#6fd0ff]/50' : 'bg-white/8 text-white/70'
+          }">${isDone ? '✓' : i}</span>
+          <div class="truncate">
+            <div class="text-xs font-semibold truncate">${def.title}</div>
+            <div class="text-[10px] text-[#8b94bd]">${def.subtitle}</div>
+          </div>
+        </div>
+        <span class="text-[10px] uppercase tracking-wider ${isCurrent ? 'text-[#ff6f91] font-semibold' : 'text-white/35'}">
+          ${isCurrent ? 'Aktiv' : 'Spielen'}
+        </span>
+      `;
+      row.addEventListener('click', () => {
+        isVisitorReplayMode = false;
+        closePauseMenu();
+        initLevel(i);
+      });
+      pauseLevelList.appendChild(row);
+    }
+  }
+
+  /* ============================================================
+     LIMBO-LANDSCHAFTEN – Vollbild, starker Kontrast
+     ============================================================ */
+  function limboRand(seed) {
+    let s = seed >>> 0;
+    return function () {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  function drawLimboSky(W, H, glowColor = 'rgba(111,208,255,0.16)', glowY = 0.55) {
+    // Tiefe Nacht oben
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#040612');
+    sky.addColorStop(0.45, '#0a1030');
+    sky.addColorStop(0.72, '#162154');
+    sky.addColorStop(1, '#060916');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // Nebel-/Mondlicht am Horizont, damit schwarze Silhouetten sich abheben
+    const glow = ctx.createRadialGradient(W * 0.5, H * glowY, 20, W * 0.5, H * glowY, Math.max(W, H) * 0.65);
+    glow.addColorStop(0, glowColor);
+    glow.addColorStop(0.55, 'rgba(40,58,130,0.22)');
+    glow.addColorStop(1, 'rgba(4,6,18,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function drawLimboMoon(W, H, xRatio, yRatio, rRatio) {
+    const x = W * xRatio, y = H * yRatio, r = Math.min(W, H) * rRatio;
+    const halo = ctx.createRadialGradient(x, y, r * 0.2, x, y, r * 5);
+    halo.addColorStop(0, 'rgba(210,225,255,0.45)');
+    halo.addColorStop(0.35, 'rgba(130,160,240,0.16)');
+    halo.addColorStop(1, 'rgba(10,14,35,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(x, y, r * 5, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = 'rgba(225,235,255,0.9)';
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(160,180,230,0.35)';
+    ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.2, r * 0.22, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + r * 0.35, y + r * 0.25, r * 0.16, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawLimboStars(W, H, count, seed, now) {
+    const rand = limboRand(seed);
+    for (let i = 0; i < count; i++) {
+      const x = rand() * W;
+      const y = rand() * H * 0.6;
+      const r = 0.6 + rand() * 1.5;
+      const baseA = 0.25 + rand() * 0.5;
+      const twinkle = 0.65 + 0.35 * Math.sin(now * 0.0016 + i * 1.7);
+      ctx.fillStyle = `rgba(215,228,255,${baseA * twinkle})`;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawLimboHills(W, H, seed, baseYRatio, layers) {
+    const rand = limboRand(seed);
+    for (let layer = 0; layer < layers; layer++) {
+      const baseY = H * (baseYRatio + layer * 0.09);
+      const amp = H * (0.075 - layer * 0.02);
+      const phase = rand() * Math.PI * 2;
+      // Ferne Hügel etwas heller (Nebel), nahe fast schwarz
+      const col = layer === 0 ? 'rgba(16,22,56,0.85)' : 'rgba(3,5,14,0.96)';
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 6) {
+        const t = x / W;
+        const y = baseY
+          + Math.sin(t * Math.PI * (1.6 + layer * 0.6) + phase) * amp
+          + Math.sin(t * Math.PI * 4.5 + phase * 2) * amp * 0.3;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  function drawLimboFogBand(W, H, yRatio, heightRatio, alpha, color = 'rgba(120,150,235,') {
+    const y = H * yRatio;
+    const h = H * heightRatio;
+    const g = ctx.createLinearGradient(0, y - h, 0, y + h);
+    g.addColorStop(0, color + '0)');
+    g.addColorStop(0.5, color + alpha + ')');
+    g.addColorStop(1, color + '0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, y - h, W, h * 2);
+  }
+
+  function drawLimboGrass(W, H, density, seed, now) {
+    const rand = limboRand(seed);
+    ctx.save();
+    ctx.strokeStyle = '#010207';
+    ctx.lineCap = 'round';
+    for (let i = 0; i < density; i++) {
+      const x = rand() * W;
+      const h = H * (0.06 + rand() * 0.13);
+      const lean = (rand() - 0.5) * W * 0.05;
+      const sway = Math.sin(now * 0.001 + i * 0.7) * W * 0.005;
+      ctx.lineWidth = 1.8 + rand() * 2.0;
+      ctx.beginPath();
+      ctx.moveTo(x, H + 4);
+      ctx.quadraticCurveTo(x + lean * 0.4 + sway * 0.3, H - h * 0.55, x + lean + sway, H - h);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawLimboTree(x, baseY, height, width, seed) {
+    const rand = limboRand(seed);
+    ctx.save();
+    ctx.fillStyle = '#010207';
+    // Stamm mit Wurzeln
+    ctx.beginPath();
+    ctx.moveTo(x - width * 0.75, baseY);
+    ctx.quadraticCurveTo(x - width * 0.4, baseY - height * 0.18, x - width * 0.28, baseY - height * 0.5);
+    ctx.lineTo(x - width * 0.42, baseY - height * 0.84);
+    ctx.lineTo(x - width * 0.18, baseY - height);
+    ctx.lineTo(x + width * 0.22, baseY - height);
+    ctx.lineTo(x + width * 0.44, baseY - height * 0.83);
+    ctx.lineTo(x + width * 0.28, baseY - height * 0.48);
+    ctx.quadraticCurveTo(x + width * 0.4, baseY - height * 0.18, x + width * 0.78, baseY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Verdrehte Äste
+    for (let b = 0; b < 5; b++) {
+      const by = baseY - height * (0.45 + rand() * 0.4);
+      const side = rand() > 0.5 ? 1 : -1;
+      const blen = height * (0.22 + rand() * 0.25);
+      ctx.beginPath();
+      ctx.moveTo(x, by);
+      ctx.quadraticCurveTo(x + side * blen * 0.55, by - blen * 0.35, x + side * blen, by - blen * 0.62);
+      ctx.lineTo(x + side * blen * 0.92, by - blen * 0.42);
+      ctx.quadraticCurveTo(x + side * blen * 0.4, by - blen * 0.18, x, by + height * 0.06);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawLimboRuins(W, H, seed) {
+    const rand = limboRand(seed);
+    const baseY = H * 0.92;
+    ctx.save();
+    ctx.fillStyle = '#010207';
+
+    // Ferne Mauerreste (etwas heller für Tiefe)
+    ctx.fillStyle = 'rgba(10,14,38,0.95)';
+    for (let i = 0; i < 6; i++) {
+      const x = W * (0.05 + i * 0.18 + (rand() - 0.5) * 0.03);
+      const w = W * (0.08 + rand() * 0.04);
+      const h = H * (0.14 + rand() * 0.12);
+      ctx.fillRect(x, baseY - h, w, h);
+      // Zinnen
+      for (let k = 0; k < 3; k++) {
+        ctx.fillRect(x + (w / 3) * k, baseY - h - H * 0.018, w / 5, H * 0.018);
+      }
+    }
+
+    // Große Vordergrund-Säulen mit Kapitälen
+    ctx.fillStyle = '#010207';
+    const columns = 4;
+    for (let i = 0; i < columns; i++) {
+      const x = W * (0.13 + i * 0.24 + (rand() - 0.5) * 0.03);
+      const w = W * (0.055 + rand() * 0.025);
+      const h = H * (0.28 + rand() * 0.22);
+
+      // Schaft
+      ctx.fillRect(x - w / 2, baseY - h, w, h);
+      // Sockel
+      ctx.fillRect(x - w * 0.75, baseY - H * 0.025, w * 1.5, H * 0.025);
+      // Kapitäl
+      ctx.beginPath();
+      ctx.moveTo(x - w * 0.95, baseY - h - H * 0.03);
+      ctx.lineTo(x - w * 0.65, baseY - h);
+      ctx.lineTo(x + w * 0.65, baseY - h);
+      ctx.lineTo(x + w * 0.95, baseY - h - H * 0.03);
+      ctx.closePath();
+      ctx.fill();
+
+      // Gebrochener oberer Rand
+      ctx.beginPath();
+      ctx.moveTo(x - w * 0.95, baseY - h - H * 0.03);
+      ctx.lineTo(x - w * 0.45, baseY - h - H * 0.045);
+      ctx.lineTo(x - w * 0.1, baseY - h - H * 0.03);
+      ctx.lineTo(x + w * 0.25, baseY - h - H * 0.042);
+      ctx.lineTo(x + w * 0.6, baseY - h - H * 0.028);
+      ctx.lineTo(x + w * 0.95, baseY - h - H * 0.03);
+      ctx.lineTo(x + w * 0.95, baseY - h - H * 0.012);
+      ctx.lineTo(x - w * 0.95, baseY - h - H * 0.012);
+      ctx.closePath();
+      ctx.fill();
+
+      // Risse
+      ctx.strokeStyle = 'rgba(60,75,130,0.25)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x - w * 0.15, baseY - h * 0.85);
+      ctx.lineTo(x + w * 0.05, baseY - h * 0.6);
+      ctx.lineTo(x - w * 0.1, baseY - h * 0.35);
+      ctx.stroke();
+    }
+
+    // Umgefallene Trümmer
+    ctx.fillStyle = '#010207';
+    for (let i = 0; i < 7; i++) {
+      const bx = rand() * W;
+      const bw = W * (0.04 + rand() * 0.05);
+      const bh = H * (0.015 + rand() * 0.02);
+      ctx.fillRect(bx, baseY - bh, bw, bh);
+    }
+    ctx.restore();
+  }
+
+  function drawLimboStalactites(W, H, seed) {
+    const rand = limboRand(seed);
+    ctx.save();
+    ctx.fillStyle = '#010207';
+    // Dunkle Felsdecke
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(W, 0);
+    ctx.lineTo(W, H * 0.06);
+    for (let x = W; x >= 0; x -= 12) {
+      const y = H * 0.06 + Math.sin(x * 0.02) * 8 + rand() * 10;
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // Stalaktiten
+    const count = 13;
+    for (let i = 0; i <= count; i++) {
+      const x = (i / count) * W + (rand() - 0.5) * W * 0.04;
+      const w = W * (0.03 + rand() * 0.035);
+      const h = H * (0.06 + rand() * 0.18);
+      ctx.beginPath();
+      ctx.moveTo(x - w / 2, H * 0.05);
+      ctx.quadraticCurveTo(x - w * 0.2, h * 0.55, x, h);
+      ctx.quadraticCurveTo(x + w * 0.2, h * 0.55, x + w / 2, H * 0.05);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Felsboden
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    ctx.lineTo(0, H * 0.9);
+    for (let x = 0; x <= W; x += 10) {
+      const y = H * 0.9 + Math.sin(x * 0.015 + 1) * 18 + rand() * 8;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawLimboWebs(W, H) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(190,210,255,0.28)';
+    ctx.lineWidth = 1.1;
+    const webs = [
+      { x: W * 0.12, y: H * 0.22, r: Math.min(W, H) * 0.18 },
+      { x: W * 0.88, y: H * 0.18, r: Math.min(W, H) * 0.15 },
+      { x: W * 0.5, y: H * 0.08, r: Math.min(W, H) * 0.12 }
+    ];
+    webs.forEach((c, idx) => {
+      const spokes = idx === 2 ? 10 : 8;
+      for (let i = 0; i < spokes; i++) {
+        const a = (i / spokes) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(c.x, c.y);
+        ctx.lineTo(c.x + Math.cos(a) * c.r, c.y + Math.sin(a) * c.r);
+        ctx.stroke();
+      }
+      for (let ring = 1; ring <= 4; ring++) {
+        const rr = c.r * (ring / 4.3);
+        ctx.beginPath();
+        for (let i = 0; i <= spokes; i++) {
+          const a = (i / spokes) * Math.PI * 2;
+          const x = c.x + Math.cos(a) * rr;
+          const y = c.y + Math.sin(a) * rr;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+    });
+    ctx.restore();
+  }
+
+  function drawLimboTower(W, H) {
+    ctx.save();
+    const cx = W * 0.5;
+    const baseY = H * 0.93;
+    const tH = H * 0.58;
+    const tW = W * 0.22;
+    ctx.fillStyle = '#010207';
+
+    // Hauptturm
+    ctx.beginPath();
+    ctx.moveTo(cx - tW / 2, baseY);
+    ctx.lineTo(cx - tW / 2, baseY - tH * 0.70);
+    ctx.lineTo(cx - tW * 0.72, baseY - tH * 0.70);
+    ctx.lineTo(cx - tW * 0.62, baseY - tH * 0.80);
+    ctx.lineTo(cx - tW * 0.42, baseY - tH * 0.86);
+    ctx.lineTo(cx - tW * 0.30, baseY - tH * 0.96);
+    ctx.lineTo(cx - tW * 0.12, baseY - tH * 0.90);
+    ctx.lineTo(cx, baseY - tH * 1.08);
+    ctx.lineTo(cx + tW * 0.12, baseY - tH * 0.90);
+    ctx.lineTo(cx + tW * 0.30, baseY - tH * 0.96);
+    ctx.lineTo(cx + tW * 0.42, baseY - tH * 0.86);
+    ctx.lineTo(cx + tW * 0.62, baseY - tH * 0.80);
+    ctx.lineTo(cx + tW * 0.72, baseY - tH * 0.70);
+    ctx.lineTo(cx + tW / 2, baseY - tH * 0.70);
+    ctx.lineTo(cx + tW / 2, baseY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Seitentürme
+    ctx.fillRect(cx - tW * 1.65, baseY - tH * 0.45, tW * 0.72, tH * 0.45);
+    ctx.fillRect(cx + tW * 0.93, baseY - tH * 0.45, tW * 0.72, tH * 0.45);
+
+    // Mauerbogen / Tor
+    ctx.beginPath();
+    ctx.arc(cx, baseY - tH * 0.14, tW * 0.22, Math.PI, 0);
+    ctx.lineTo(cx + tW * 0.22, baseY);
+    ctx.lineTo(cx - tW * 0.22, baseY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Leuchtendes Tor im Inneren (kaltes Licht)
+    const glow = ctx.createRadialGradient(cx, baseY - tH * 0.16, 2, cx, baseY - tH * 0.16, tW * 0.55);
+    glow.addColorStop(0, 'rgba(111,208,255,0.45)');
+    glow.addColorStop(0.5, 'rgba(255,111,145,0.16)');
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, baseY - tH * 0.16, tW * 0.55, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Spitze Fahnenmast
+    ctx.strokeStyle = '#010207';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(cx, baseY - tH * 1.08);
+    ctx.lineTo(cx, baseY - tH * 1.24);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawLimboBareSwampTrees(W, H, seed) {
+    const rand = limboRand(seed);
+    ctx.save();
+    ctx.fillStyle = '#010207';
+    const trees = [
+      { x: W * 0.12, h: H * 0.42, w: W * 0.08 },
+      { x: W * 0.86, h: H * 0.48, w: W * 0.09 },
+      { x: W * 0.28, h: H * 0.30, w: W * 0.06 },
+      { x: W * 0.72, h: H * 0.34, w: W * 0.07 }
+    ];
+    trees.forEach((t, idx) => {
+      const baseY = H * 0.94;
+      ctx.beginPath();
+      ctx.moveTo(t.x - t.w * 0.45, baseY);
+      ctx.lineTo(t.x - t.w * 0.18, baseY - t.h * 0.55);
+      ctx.lineTo(t.x - t.w * 0.28, baseY - t.h * 0.92);
+      ctx.lineTo(t.x + t.w * 0.10, baseY - t.h);
+      ctx.lineTo(t.x + t.w * 0.26, baseY - t.h * 0.85);
+      ctx.lineTo(t.x + t.w * 0.16, baseY - t.h * 0.50);
+      ctx.lineTo(t.x + t.w * 0.45, baseY);
+      ctx.closePath();
+      ctx.fill();
+      // kahle Äste
+      for (let b = 0; b < 4; b++) {
+        const side = b % 2 === 0 ? 1 : -1;
+        const by = baseY - t.h * (0.5 + rand() * 0.38);
+        const blen = t.h * (0.18 + rand() * 0.2);
+        ctx.beginPath();
+        ctx.moveTo(t.x, by);
+        ctx.lineTo(t.x + side * blen, by - blen * 0.55);
+        ctx.lineTo(t.x + side * blen * 0.9, by - blen * 0.35);
+        ctx.closePath();
+        ctx.fill();
+      }
+    });
+    ctx.restore();
+  }
+
+  function drawLevelBackground(W, H, levelNum, now) {
+    switch (levelNum) {
+      case 1:
+        // Erwachen – ruhige Lichtung mit Mond
+        drawLimboSky(W, H, 'rgba(111,208,255,0.22)', 0.55);
+        drawLimboMoon(W, H, 0.78, 0.18, 0.045);
+        drawLimboStars(W, H, 36, 101, now);
+        drawLimboHills(W, H, 101, 0.70, 2);
+        drawLimboFogBand(W, H, 0.78, 0.12, 0.18);
+        drawLimboGrass(W, H, 34, 111, now);
+        break;
+
+      case 2:
+        // Um die Ecke – enge Schlucht / dunkler Waldrand
+        drawLimboSky(W, H, 'rgba(255,111,145,0.16)', 0.58);
+        drawLimboStars(W, H, 22, 202, now);
+        drawLimboHills(W, H, 202, 0.68, 2);
+        drawLimboTree(W * 0.09, H * 1.04, H * 0.82, W * 0.17, 221);
+        drawLimboTree(W * 0.91, H * 1.04, H * 0.88, W * 0.18, 222);
+        drawLimboTree(W * 0.25, H * 1.05, H * 0.52, W * 0.11, 223);
+        drawLimboTree(W * 0.76, H * 1.05, H * 0.56, W * 0.12, 224);
+        drawLimboFogBand(W, H, 0.80, 0.11, 0.20);
+        drawLimboGrass(W, H, 26, 222, now);
+        break;
+
+      case 3:
+        // Enge Bahnen – alte Ruinen
+        drawLimboSky(W, H, 'rgba(150,175,255,0.22)', 0.58);
+        drawLimboMoon(W, H, 0.22, 0.17, 0.038);
+        drawLimboStars(W, H, 30, 303, now);
+        drawLimboHills(W, H, 303, 0.72, 2);
+        drawLimboRuins(W, H, 331);
+        drawLimboFogBand(W, H, 0.84, 0.10, 0.16);
+        drawLimboGrass(W, H, 22, 333, now);
+        break;
+
+      case 4:
+        // Blinder Nebel – Sumpf
+        drawLimboSky(W, H, 'rgba(90,120,190,0.18)', 0.60);
+        drawLimboStars(W, H, 14, 404, now);
+        drawLimboHills(W, H, 404, 0.74, 2);
+        drawLimboBareSwampTrees(W, H, 441);
+        drawLimboFogBand(W, H, 0.72, 0.18, 0.28, 'rgba(150,175,235,');
+        drawLimboFogBand(W, H, 0.86, 0.14, 0.22, 'rgba(150,175,235,');
+        drawLimboGrass(W, H, 18, 444, now);
+        break;
+
+      case 5:
+        // Sternennetz – uralter Wald mit Spinnweben
+        drawLimboSky(W, H, 'rgba(255,111,145,0.20)', 0.55);
+        drawLimboMoon(W, H, 0.5, 0.12, 0.032);
+        drawLimboStars(W, H, 55, 505, now);
+        drawLimboHills(W, H, 505, 0.72, 2);
+        drawLimboWebs(W, H);
+        drawLimboTree(W * 0.10, H * 1.04, H * 0.80, W * 0.14, 552);
+        drawLimboTree(W * 0.90, H * 1.04, H * 0.84, W * 0.15, 553);
+        drawLimboFogBand(W, H, 0.82, 0.10, 0.16);
+        drawLimboGrass(W, H, 20, 555, now);
+        break;
+
+      case 6:
+        // Schattenkreuz – dunkle Höhle
+        drawLimboSky(W, H, 'rgba(111,208,255,0.14)', 0.62);
+        drawLimboStars(W, H, 0, 606, now);
+        drawLimboStalactites(W, H, 661);
+        drawLimboFogBand(W, H, 0.86, 0.12, 0.16);
+        break;
+
+      case 7:
+        // Herz der Zone – monumentaler Schattenturm
+        drawLimboSky(W, H, 'rgba(255,111,145,0.22)', 0.55);
+        drawLimboMoon(W, H, 0.76, 0.16, 0.04);
+        drawLimboStars(W, H, 60, 707, now);
+        drawLimboHills(W, H, 707, 0.76, 2);
+        drawLimboTower(W, H);
+        drawLimboFogBand(W, H, 0.84, 0.12, 0.20);
+        drawLimboGrass(W, H, 26, 777, now);
+        break;
+    }
+  }
+
+  /* ============================================================
+     Rendering Pipeline
+     ============================================================ */
+  function drawPathCells(cells, color, options = {}) {
+    if (!cells || cells.length === 0) return;
+    const { lineWidth = 6.5, glow = 16, alpha = 1, dashed = false, freeTail = null } = options;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (dashed) ctx.setLineDash([5, 8]);
+    if (glow > 0) { ctx.shadowColor = color; ctx.shadowBlur = glow; }
+    ctx.beginPath();
+    const p0 = gridToPx(cells[0].x, cells[0].y);
+    ctx.moveTo(p0.x, p0.y);
+    for (let i = 1; i < cells.length; i++) {
+      const pi = gridToPx(cells[i].x, cells[i].y);
+      ctx.lineTo(pi.x, pi.y);
+    }
+    if (freeTail) ctx.lineTo(freeTail.x, freeTail.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function renderFrame(now) {
+    if (!ctx || canvas.width <= 0 || canvas.height <= 0) return;
+    const def = LEVELS[currentLevelNum] || LEVELS[1];
+    const bx = boardGeom.offsetX;
+    const by = boardGeom.offsetY;
+    const bs = boardGeom.sizePx;
+
+    ctx.save();
+    ctx.clearRect(0, 0, canvasW, canvasH);
+
+    // 1. Vollbild-Limbo-Landschaft
+    drawLevelBackground(canvasW, canvasH, currentLevelNum, now);
+
+    // 2. Dunkler Schleier hinter dem Spielfeld, damit Knoten/Fäden lesbar bleiben
+    const boardVeil = ctx.createRadialGradient(bx + bs / 2, by + bs / 2, bs * 0.15, bx + bs / 2, by + bs / 2, bs * 0.78);
+    boardVeil.addColorStop(0, 'rgba(4,6,18,0.55)');
+    boardVeil.addColorStop(0.75, 'rgba(4,6,18,0.35)');
+    boardVeil.addColorStop(1, 'rgba(4,6,18,0)');
+    ctx.fillStyle = boardVeil;
+    ctx.fillRect(0, 0, canvasW, canvasH);
+
+    // Finale-Puls
+    if (finaleBoardPulseStart > 0) {
+      const elapsed = (now - finaleBoardPulseStart) / 1000;
+      const wave = 0.5 + 0.5 * Math.sin(elapsed * 4.5);
+      const pulseColor = wave > 0.5 ? 'rgba(255, 111, 145, 0.18)' : 'rgba(111, 208, 255, 0.18)';
+      const fGrad = ctx.createRadialGradient(bx + bs / 2, by + bs / 2, 10, bx + bs / 2, by + bs / 2, bs * 0.75);
+      fGrad.addColorStop(0, pulseColor);
+      fGrad.addColorStop(1, 'rgba(5, 7, 20, 0)');
+      ctx.fillStyle = fGrad;
+      ctx.fillRect(0, 0, canvasW, canvasH);
+    }
+
+    // 3. Grid
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < def.size; i++) {
+      const pS = gridToPx(0, i), pE = gridToPx(def.size - 1, i);
+      ctx.beginPath(); ctx.moveTo(pS.x, pS.y); ctx.lineTo(pE.x, pE.y); ctx.stroke();
+      const vS = gridToPx(i, 0), vE = gridToPx(i, def.size - 1);
+      ctx.beginPath(); ctx.moveTo(vS.x, vS.y); ctx.lineTo(vE.x, vE.y); ctx.stroke();
+    }
+    for (let gy = 0; gy < def.size; gy++) {
+      for (let gx = 0; gx < def.size; gx++) {
+        const pt = gridToPx(gx, gy);
+        ctx.fillStyle = 'rgba(225, 232, 255, 0.22)';
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // 4. Web-Knoten
+    (def.bridges || []).forEach(br => {
+      const pt = gridToPx(br.x, br.y);
+      const r = Math.max(15, Math.min(20, boardGeom.step * 0.29));
+      const spin = now * 0.0008;
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(spin);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.shadowColor = COLOR_CYAN;
+      ctx.shadowBlur = 12;
+      ctx.setLineDash([4, 5]);
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(255, 111, 145, 0.55)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(-r * 0.45, 0); ctx.lineTo(r * 0.45, 0); ctx.stroke();
+      ctx.strokeStyle = 'rgba(111, 208, 255, 0.55)';
+      ctx.beginPath(); ctx.moveTo(0, -r * 0.45); ctx.lineTo(0, r * 0.45); ctx.stroke();
+      ctx.restore();
+    });
+
+    // 5. Blocks
+    if (def.starCenter) {
+      const cPt = gridToPx(1.5, 1.5);
+      const outerR = boardGeom.step * 0.72;
+      const innerR = boardGeom.step * 0.26;
+      ctx.save();
+      ctx.fillStyle = 'rgba(9, 11, 29, 0.92)';
+      ctx.strokeStyle = 'rgba(255, 209, 102, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const ang = (i * Math.PI) / 4;
+        const rad = i % 2 === 0 ? outerR : innerR;
+        const sx = cPt.x + Math.cos(ang) * rad;
+        const sy = cPt.y + Math.sin(ang) * rad;
+        if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+    (def.blocks || []).forEach((b, idx) => {
+      const pt = gridToPx(b.x, b.y);
+      const r = Math.max(13, Math.min(19, boardGeom.step * 0.27));
+      const pulse = 0.88 + 0.12 * Math.sin(now * 0.0025 + idx);
+      const isHeart = def.heartCenter && def.heartCenter.x === b.x && def.heartCenter.y === b.y;
+      ctx.save();
+      ctx.fillStyle = isHeart ? '#160b24' : '#090b1d';
+      ctx.strokeStyle = isHeart
+        ? `rgba(255, 111, 145, ${0.55 + 0.2 * Math.sin(now * 0.004)})`
+        : `rgba(140, 150, 195, ${0.32 * pulse})`;
+      ctx.lineWidth = isHeart ? 2 : 1.6;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (isHeart) {
+        const hs = r * 0.48;
+        ctx.fillStyle = 'rgba(255, 111, 145, 0.55)';
+        ctx.beginPath();
+        ctx.moveTo(pt.x, pt.y + hs * 0.85);
+        ctx.bezierCurveTo(pt.x - hs * 1.3, pt.y - hs * 0.1, pt.x - hs * 0.65, pt.y - hs * 1.05, pt.x, pt.y - hs * 0.35);
+        ctx.bezierCurveTo(pt.x + hs * 0.65, pt.y - hs * 1.05, pt.x + hs * 1.3, pt.y - hs * 0.1, pt.x, pt.y + hs * 0.85);
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = 'rgba(130, 140, 185, 0.55)';
+        ctx.lineWidth = 2; ctx.lineCap = 'round';
+        const d = r * 0.36;
+        ctx.beginPath();
+        ctx.moveTo(pt.x - d, pt.y - d); ctx.lineTo(pt.x + d, pt.y + d);
+        ctx.moveTo(pt.x + d, pt.y - d); ctx.lineTo(pt.x - d, pt.y + d);
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+
+    // 6. Completed paths
+    Object.values(completedPaths).forEach(path => {
+      const age = (now - (path.pulseStart || 0)) / 1000;
+      const boost = age < 0.85 ? Math.sin((age / 0.85) * Math.PI) : 0;
+      const idle = 0.5 + 0.5 * Math.sin(now * 0.003);
+      drawPathCells(path.cells, path.color, {
+        lineWidth: 6.5 + boost * 3.5,
+        glow: 14 + boost * 18 + idle * 4,
+        alpha: 1
+      });
+    });
+
+    // 7. Active stroke
+    if (isDragging && activeStroke) {
+      drawPathCells(activeStroke.cells, activeStroke.color, {
+        lineWidth: 6.5, glow: 18, alpha: 0.96, freeTail: pointerPos
+      });
+    }
+
+    // 8. Endpoints
+    def.pairs.forEach(pair => {
+      const isSolved = Boolean(completedPaths[pair.id]);
+      [pair.start, pair.end].forEach(node => {
+        const pt = gridToPx(node.x, node.y);
+        const r = Math.max(13, Math.min(18, boardGeom.step * 0.26));
+        ctx.save();
+        ctx.shadowColor = pair.color;
+        ctx.shadowBlur = isSolved ? 22 : 14;
+        ctx.fillStyle = isSolved ? pair.color : '#11143a';
+        ctx.strokeStyle = pair.color;
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = isSolved ? '#050714' : '#ffffff';
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, Math.max(4, r * 0.3), 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      });
+    });
+
+    // 9. Reject ring
+    if (rejectShake.active) {
+      const age = (now - rejectShake.startTime) / 1000;
+      if (age < 0.35) {
+        const t = age / 0.35;
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 111, 145, ${1 - t})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(rejectShake.x, rejectShake.y, 12 + t * 16, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else { rejectShake.active = false; }
+    }
+
+    // 10. Fog Mode (Level 4) – über dem gesamten Bildschirm
+    if (def.fogMode) {
+      ctx.save();
+      const mist = document.createElement('canvas');
+      mist.width = canvas.width; mist.height = canvas.height;
+      const mctx = mist.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      mctx.fillStyle = 'rgba(4, 6, 17, 0.92)';
+      mctx.fillRect(0, 0, canvasW, canvasH);
+      mctx.globalCompositeOperation = 'destination-out';
+      const clearLantern = (cx, cy, radius, strength = 0.96) => {
+        const g = mctx.createRadialGradient(cx, cy, radius * 0.12, cx, cy, radius);
+        g.addColorStop(0, `rgba(0, 0, 0, ${strength})`);
+        g.addColorStop(0.65, `rgba(0, 0, 0, ${strength * 0.55})`);
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        mctx.fillStyle = g;
+        mctx.beginPath(); mctx.arc(cx, cy, radius, 0, Math.PI * 2); mctx.fill();
+      };
+      def.pairs.forEach(pair => {
+        const s = gridToPx(pair.start.x, pair.start.y);
+        clearLantern(s.x, s.y, boardGeom.step * 0.72, 0.94);
+        if (completedPaths[pair.id]) {
+          completedPaths[pair.id].cells.forEach(cell => {
+            const cp = gridToPx(cell.x, cell.y);
+            clearLantern(cp.x, cp.y, boardGeom.step * 0.52, 0.85);
+          });
+        }
+      });
+      if (activeStroke && activeStroke.cells.length > 0) {
+        activeStroke.cells.forEach((cell, idx) => {
+          const cp = gridToPx(cell.x, cell.y);
+          const isHead = idx === activeStroke.cells.length - 1;
+          clearLantern(cp.x, cp.y, isHead ? boardGeom.step * 1.1 : boardGeom.step * 0.5, isHead ? 0.98 : 0.72);
+        });
+      }
+      if (pointerPos) clearLantern(pointerPos.x, pointerPos.y, boardGeom.step * 1.1, 0.98);
+      ctx.drawImage(mist, 0, 0, canvasW, canvasH);
+      ctx.restore();
+    }
+
+    // 11. Driftende Nebelpartikel (Vollbild)
+    fogParticles.forEach(p => {
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      ctx.fillStyle = p.color;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 7;
+      ctx.beginPath();
+      ctx.arc(p.nx * canvasW, p.ny * canvasH, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // 12. Vignette
+    const edgeVig = ctx.createRadialGradient(canvasW * 0.5, canvasH * 0.5, Math.min(canvasW, canvasH) * 0.32, canvasW * 0.5, canvasH * 0.5, Math.max(canvasW, canvasH) * 0.75);
+    edgeVig.addColorStop(0, 'rgba(2, 3, 10, 0)');
+    edgeVig.addColorStop(1, 'rgba(2, 3, 10, 0.62)');
+    ctx.fillStyle = edgeVig;
+    ctx.fillRect(0, 0, canvasW, canvasH);
+    ctx.restore();
+  }
+
+  /* ============================================================
+     Animation Loop & Boot
+     ============================================================ */
+  let lastTime = performance.now();
+  let loopStarted = false;
+  function loop(now) {
+    try {
+      const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+      lastTime = now;
+      fogParticles.forEach(p => {
+        p.phase += dt * 0.9;
+        p.nx += (p.vx + Math.cos(p.phase) * 0.003) * dt;
+        p.ny += p.vy * dt;
+        if (p.ny < -0.03) p.ny = 1.03;
+        if (p.nx < -0.03) p.nx = 1.03;
+        if (p.nx > 1.03) p.nx = -0.03;
+      });
+      renderFrame(now);
+    } catch (err) { console.error(err); }
+    requestAnimationFrame(loop);
+  }
+
+  canvas.addEventListener('mousedown', handlePointerDown);
+  canvas.addEventListener('mousemove', handlePointerMove);
+  window.addEventListener('mouseup', handlePointerUp);
+  canvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+  canvas.addEventListener('touchmove', handlePointerMove, { passive: false });
+  window.addEventListener('touchend', handlePointerUp, { passive: false });
+  window.addEventListener('touchcancel', handlePointerUp, { passive: false });
+  window.addEventListener('resize', () => { updateCanvasDimensions(); });
+  window.addEventListener('orientationchange', () => setTimeout(updateCanvasDimensions, 200));
+
+  function bootGame() {
+    if (loopStarted) return;
+    loopStarted = true;
+    loadStoredZoneGift();
+    initLevel(1);
+    lastTime = performance.now();
+    requestAnimationFrame(loop);
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootGame, { once: true });
+  } else {
+    bootGame();
+  }
+  window.addEventListener('load', bootGame, { once: true });
+  </script>
+</body>
+</html>
