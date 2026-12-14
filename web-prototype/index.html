@@ -226,7 +226,7 @@
       border-color: var(--cyan);
     }
 
-    /* Hilos Maestro Helfer-Button (20px Randabstand rechts) */
+    /* Maestro Helfer-Button (20px Randabstand rechts) */
     .maestro-btn {
       pointer-events: auto;
       position: relative;
@@ -494,8 +494,8 @@
       <button class="touch-btn action-btn" id="btnAction" aria-label="Faden wirken">FADEN</button>
     </div>
 
-    <!-- Hilos Maestro Helfer-Button (20px Randabstand rechts, neutrales Gesicht) -->
-    <button class="maestro-btn" id="maestroBtn" aria-label="Hilos Maestro Hinweis" title="Hilos Maestro">
+    <!-- Maestro Helfer-Button (20px Randabstand rechts, neutrales Gesicht) -->
+    <button class="maestro-btn" id="maestroBtn" aria-label="Maestro Hinweis" title="Maestro">
       <svg width="32" height="32" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <circle cx="18" cy="18" r="16" fill="#11143a"/>
         <path d="M9 15C13 9 23 9 27 15" stroke="#6fd0ff" stroke-width="2.4" stroke-linecap="round"/>
@@ -510,7 +510,7 @@
   <!-- Maestro Hilfe-Modal -->
   <aside class="maestro-card" id="maestroCard" aria-live="polite">
     <div class="maestro-header">
-      <span class="maestro-title">Hilos Maestro</span>
+      <span class="maestro-title">Maestro</span>
       <button class="maestro-close" id="maestroClose" aria-label="Schließen">✕</button>
     </div>
     <div class="maestro-level-name" id="maestroLevelName">Level 1 · Lichtung</div>
@@ -686,7 +686,7 @@
         hue: i % 2 === 0 ? C_PINK : C_CYAN
       }));
 
-      // Mehrschichtige driftende Limbo-Nebelschwaden
+      // Mehrschichtige driftende Nebelschwaden
       const mistLayers = [
         { yRatio: 0.54, heightRatio: 0.20, speed: 0.012, phase: 0.4, alpha: 0.06, tint: '155, 185, 255' },
         { yRatio: 0.66, heightRatio: 0.22, speed: -0.017, phase: 2.1, alpha: 0.08, tint: '111, 208, 255' },
@@ -1357,7 +1357,7 @@
         ctx.restore();
       }
 
-      function drawLimboMist(densityFactor) {
+      function drawFogMist(densityFactor) {
         const mult = densityFactor || 1;
         mistLayers.forEach(m => {
           const shift = ((levelTime * m.speed + m.phase) % 1 + 1) % 1;
@@ -1484,7 +1484,7 @@
             ctx.stroke();
           }
 
-          drawLimboMist(0.95);
+          drawFogMist(0.95);
           drawSavedZoneGiftGhost();
           drawLightNode(state.goal.x * width, state.goal.y * height, C_CYAN, levelComplete);
 
@@ -1516,7 +1516,7 @@
           ctx.closePath();
           ctx.fill();
 
-          drawLimboMist(1.05);
+          drawFogMist(1.05);
 
           // Anker gegenüber
           const ax = state.anchor.x * width;
@@ -1604,7 +1604,7 @@
             ctx.restore();
           }
 
-          drawLimboMist(0.95);
+          drawFogMist(0.95);
           drawLightNode(state.goal.x * width, state.goal.y * height, C_CYAN, levelComplete);
 
         } else if (currentLevelIndex === 3) {
@@ -1619,7 +1619,7 @@
           ctx.fillStyle = '#03040b';
           ctx.fillRect(0, swampFloorY, width, height - swampFloorY);
 
-          drawLimboMist(1.35);
+          drawFogMist(1.35);
 
           // Irrlichter
           state.wisps.forEach((w, idx) => {
@@ -1702,7 +1702,7 @@
             drawLightNode(rep.x * width, rep.y * height, rep.fixed ? C_PINK : C_GOLD, rep.fixed);
           });
 
-          drawLimboMist(0.9);
+          drawFogMist(0.9);
 
         } else if (currentLevelIndex === 5) {
           // L6: Höhle mit Stalaktiten & Felsblock
@@ -1763,7 +1763,7 @@
             ctx.stroke();
           }
 
-          drawLimboMist(1.1);
+          drawFogMist(1.1);
           drawLightNode(state.goal.x * width, state.goal.y * height, C_CYAN, levelComplete);
 
         } else if (currentLevelIndex === 6) {
@@ -1838,7 +1838,7 @@
             );
           });
 
-          drawLimboMist(0.95);
+          drawFogMist(0.95);
         }
 
         // 2. Schwebende Ambient-Lichtpartikel
@@ -2040,7 +2040,7 @@
         if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
       });
 
-      // Menü, Reset & Hilos Maestro Events
+      // Menü, Reset & Maestro Events
       btnLevelMenu.addEventListener('click', () => {
         maestroCard.classList.remove('open');
         levelDrawer.classList.add('open');
