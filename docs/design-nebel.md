@@ -1,4 +1,4 @@
-# Limbo-/Schatten-Ästhetik
+# Nebel-/Schatten-Ästhetik
 
 - Palette: #050714 (Tiefe), #11143a (Nebel), #ff6f91 (Pink), #6fd0ff (Cyan)
 - Ebenen (Parallax):

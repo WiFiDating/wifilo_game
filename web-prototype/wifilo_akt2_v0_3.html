@@ -226,7 +226,7 @@
       border-color: var(--cyan);
     }
 
-    /* Hilos Maestro Helfer-Button (20px Randabstand rechts) */
+    /* Maestro Helfer-Button (20px Randabstand rechts) */
     .maestro-btn {
       pointer-events: auto;
       position: relative;
@@ -494,8 +494,8 @@
       <button class="touch-btn action-btn" id="btnAction" aria-label="Echo wirken">FADEN</button>
     </div>
 
-    <!-- Hilos Maestro Helfer-Button (20px Randabstand rechts, neutrales Gesicht) -->
-    <button class="maestro-btn" id="maestroBtn" aria-label="Hilos Maestro Hinweis" title="Hilos Maestro">
+    <!-- Maestro Helfer-Button (20px Randabstand rechts, neutrales Gesicht) -->
+    <button class="maestro-btn" id="maestroBtn" aria-label="Maestro Hinweis" title="Maestro">
       <svg width="32" height="32" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <circle cx="18" cy="18" r="16" fill="#11143a"/>
         <path d="M9 15C13 9 23 9 27 15" stroke="#6fd0ff" stroke-width="2.4" stroke-linecap="round"/>
@@ -510,7 +510,7 @@
   <!-- Maestro Hilfe-Modal -->
   <aside class="maestro-card" id="maestroCard" aria-live="polite">
     <div class="maestro-header">
-      <span class="maestro-title">Hilos Maestro</span>
+      <span class="maestro-title">Maestro</span>
       <button class="maestro-close" id="maestroClose" aria-label="Schließen">✕</button>
     </div>
     <div class="maestro-level-name" id="maestroLevelName">Level 8 · Spiegel-Dünen</div>
@@ -684,7 +684,7 @@
         hue: i % 2 === 0 ? C_CYAN : C_PINK
       }));
 
-      // Mehrschichtige driftende Limbo-Nebelschwaden
+      // Mehrschichtige driftende Nebelschwaden
       const mistLayers = [
         { yRatio: 0.53, heightRatio: 0.20, speed: 0.011, phase: 0.6, alpha: 0.065, tint: '140, 195, 255' },
         { yRatio: 0.65, heightRatio: 0.22, speed: -0.016, phase: 2.3, alpha: 0.085, tint: '111, 208, 255' },
@@ -1224,7 +1224,7 @@
         });
       }
 
-      function drawLimboMist(densityFactor) {
+      function drawFogMist(densityFactor) {
         const mult = densityFactor || 1;
         mistLayers.forEach(m => {
           const shift = ((levelTime * m.speed + m.phase) % 1 + 1) % 1;
@@ -1320,7 +1320,7 @@
             ctx.stroke();
           }
 
-          drawLimboMist(0.95);
+          drawFogMist(0.95);
           drawLightNode(state.goal.x * width, state.goal.y * height, C_CYAN, levelComplete);
 
         } else if (currentLevelIndex === 1) {
@@ -1362,7 +1362,7 @@
             ctx.restore();
           }
 
-          drawLimboMist(1.15);
+          drawFogMist(1.15);
           drawLightNode(state.farAnchor.x * width, state.farAnchor.y * height, state.echoAwake ? C_CYAN : C_GOLD, state.echoAwake);
           drawLightNode(state.goal.x * width, state.goal.y * height, C_PINK, levelComplete);
 
@@ -1389,7 +1389,7 @@
           ctx.closePath();
           ctx.fill();
 
-          drawLimboMist(1.0);
+          drawFogMist(1.0);
 
           // Geteilte Fäden zu den beiden Klippen-Ankern
           if (state.splitActive || state.pinkBound || state.cyanBound) {
@@ -1420,7 +1420,7 @@
 
           ctx.fillStyle = '#03040a';
           ctx.fillRect(0, floorY, width, height - floorY);
-          drawLimboMist(1.2);
+          drawFogMist(1.2);
 
           // Echo-Ring
           if (state.pulseAlpha > 0) {
@@ -1476,7 +1476,7 @@
             ctx.stroke();
           }
 
-          drawLimboMist(0.95);
+          drawFogMist(0.95);
           drawLightNode(state.goal.x * width, state.goal.y * height, C_CYAN, levelComplete);
 
         } else if (currentLevelIndex === 5) {
@@ -1514,7 +1514,7 @@
             drawLightNode(a.x * width, a.y * height, a.linked ? C_PINK : C_CYAN, a.linked);
           });
 
-          drawLimboMist(0.9);
+          drawFogMist(0.9);
           drawLightNode(state.goal.x * width, state.goal.y * height, C_PINK, levelComplete);
 
         } else if (currentLevelIndex === 6) {
@@ -1567,7 +1567,7 @@
             drawLightNode(a.x * width, a.y * height, a.lit ? C_PINK : C_CYAN, a.lit);
           });
 
-          drawLimboMist(0.95);
+          drawFogMist(0.95);
         }
 
         // Ambient Partikel
@@ -1762,7 +1762,7 @@
         if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
       });
 
-      // Menü, Reset & Hilos Maestro Events
+      // Menü, Reset & Maestro Events
       btnLevelMenu.addEventListener('click', () => {
         maestroCard.classList.remove('open');
         levelDrawer.classList.add('open');
