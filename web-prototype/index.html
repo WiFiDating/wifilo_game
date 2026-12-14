@@ -1,1 +1,111 @@
-<script src="./schattenwelt.js"></script>
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>WiFilo · Schattenwelt</title>
+  <style>
+    :root{
+      --bg:#050714;
+      --panel:#11143a;
+      --pink:#ff6f91;
+      --cyan:#6fd0ff;
+      --text:#e8ebff;
+      --muted:#9aa0c7;
+    }
+    *{box-sizing:border-box}
+    html,body{
+      margin:0;height:100%;
+      background:var(--bg);color:var(--text);
+      font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+      overflow:hidden;
+      user-select:none;
+      -webkit-user-select:none;
+    }
+    body{
+      display:flex;flex-direction:column;align-items:center;
+      padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom);
+    }
+    .top{
+      width:min(94vw,440px);
+      display:flex;justify-content:space-between;align-items:center;
+      padding:14px 4px 8px;
+      font-size:13px;letter-spacing:.08em;text-transform:uppercase;
+    }
+    .brand{font-weight:800;color:#fff}
+    .brand span{color:var(--muted);font-weight:500}
+    .level{color:var(--cyan);font-weight:700}
+    canvas{
+      width:min(94vw,440px);
+      aspect-ratio:1/1;
+      height:auto;
+      border-radius:18px;
+      background:#070a18;
+      box-shadow:0 0 50px rgba(0,0,0,.8), inset 0 0 30px rgba(111,208,255,.05);
+      touch-action:none;
+      display:block;
+    }
+    .hud{
+      width:min(94vw,440px);
+      display:flex;gap:10px;justify-content:center;
+      padding:14px 0 18px;
+    }
+    button{
+      background:transparent;
+      color:var(--cyan);
+      border:1px solid rgba(111,208,255,.45);
+      border-radius:999px;
+      padding:10px 16px;
+      font-size:13px;font-weight:700;
+      cursor:pointer;
+    }
+    button:active{transform:scale(.97)}
+    button.pink{
+      color:var(--pink);
+      border-color:rgba(255,111,145,.5);
+    }
+    .win{
+      position:fixed;inset:0;
+      display:none;align-items:center;justify-content:center;
+      padding:24px;background:rgba(3,4,10,.72);
+      backdrop-filter:blur(6px);
+      z-index:20;
+    }
+    .win-card{
+      width:min(90vw,380px);
+      background:rgba(17,20,58,.96);
+      border:1px solid rgba(111,208,255,.55);
+      border-radius:18px;
+      padding:22px;text-align:center;
+      box-shadow:0 0 40px rgba(111,208,255,.25);
+    }
+    .win h3{margin:0 0 8px;color:var(--cyan)}
+    .win p{margin:0 0 16px;color:var(--muted);line-height:1.4}
+  </style>
+</head>
+<body>
+
+  <div class="top">
+    <div class="brand">WiFilo <span>Schattenwelt</span></div>
+    <div class="level" id="levelLabel">I · 1/7</div>
+  </div>
+
+  <canvas id="game" aria-label="WiFilo Schattenwelt Spielfeld"></canvas>
+
+  <div class="hud">
+    <button id="btnReset">Zurücksetzen</button>
+    <button id="btnPrev">Zurück</button>
+    <button id="btnNext">Weiter (Test)</button>
+  </div>
+
+  <div class="win" id="win">
+    <div class="win-card">
+      <h3 id="winTitle">Faden gesponnen!</h3>
+      <p id="winText">Level abgeschlossen.</p>
+      <button class="pink" id="btnWinNext">Weiter</button>
+    </div>
+  </div>
+
+  <script src="./schattenwelt.js"></script>
+</body>
+</html>
