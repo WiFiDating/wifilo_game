@@ -1,0 +1,1767 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>WiFilo · L0 Training (3×2 Map)</title>
+  <style>
+    :root {
+      --bg: #050714;
+      --panel: rgba(10, 14, 38, 0.65);
+      --border: rgba(255, 255, 255, 0.16);
+      --pink: #ff6f91;
+      --cyan: #6fd0ff;
+      --gold: #ffd166;
+      --green: #4ade80;
+      --red: #ff4d6d;
+      --text: #eef2ff;
+      --pad-bg: rgba(12, 18, 48, 0.18);
+      --pad-border: rgba(255, 255, 255, 0.18);
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; position: fixed; inset: 0;
+      overflow: hidden; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #c { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; touch-action: none; }
+
+    .top-bar {
+      position: fixed; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 8px; right: 8px; z-index: 20;
+      display: flex; justify-content: space-between; align-items: center; gap: 5px; pointer-events: none;
+    }
+    .top-group { display: flex; align-items: center; gap: 5px; pointer-events: auto; }
+    .pill {
+      pointer-events: auto; height: 30px; padding: 0 9px; border-radius: 999px;
+      background: var(--panel); border: 1px solid var(--border); color: var(--text);
+      font-size: 10.5px; font-weight: 600; cursor: pointer; backdrop-filter: blur(4px);
+    }
+    .pill.active { border-color: var(--cyan); color: var(--cyan); }
+    .pill.lvl { border-color: rgba(74, 222, 128, 0.5); color: var(--green); }
+    .badge {
+      pointer-events: none; height: 30px; padding: 0 10px; border-radius: 999px;
+      background: var(--panel); border: 1px solid rgba(255, 209, 102, 0.3);
+      color: var(--gold); font-size: 10.5px; font-weight: 700; backdrop-filter: blur(4px);
+      display: inline-flex; align-items: center; white-space: nowrap;
+      max-width: 38vw; overflow: hidden; text-overflow: ellipsis;
+    }
+    .echo-badge {
+      pointer-events: none; height: 30px; padding: 0 8px; border-radius: 999px;
+      background: var(--panel); border: 1px solid rgba(111, 208, 255, 0.35);
+      color: var(--cyan); font-size: 10.5px; font-weight: 700; backdrop-filter: blur(4px);
+      display: inline-flex; align-items: center; white-space: nowrap;
+    }
+
+    .tuner {
+      position: fixed; top: calc(env(safe-area-inset-top, 0px) + 46px); left: 8px; z-index: 25;
+      width: min(315px, calc(100vw - 16px));
+      padding: 12px 14px; border-radius: 16px; background: rgba(10, 14, 38, 0.92);
+      border: 1px solid rgba(111, 208, 255, 0.35); backdrop-filter: blur(10px);
+      display: none; flex-direction: column; gap: 8px; font-size: 12px;
+    }
+    .tuner.open { display: flex; }
+    .tuner-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .tuner input[type="range"] { width: 126px; accent-color: var(--pink); }
+    .tuner input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--cyan); cursor: pointer; }
+    .tuner-actions { display: flex; gap: 8px; margin-top: 2px; }
+    .tuner-btn {
+      flex: 1; height: 30px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.08); color: var(--text); font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+
+    .thumb-hud {
+      position: fixed;
+      left: calc(env(safe-area-inset-left, 0px) + 8px);
+      right: calc(env(safe-area-inset-right, 0px) + 8px);
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+      z-index: 20;
+      pointer-events: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .thumb-cluster {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      touch-action: none;
+    }
+    .thumb-cluster.left { align-items: flex-start; }
+    .thumb-cluster.right { align-items: flex-end; }
+    .thumb-row { display: flex; gap: 6px; align-items: center; }
+
+    .thumb-center {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+      z-index: 21;
+      pointer-events: none;
+    }
+
+    .btn {
+      height: 40px; min-width: 48px; padding: 0 10px; border-radius: 20px;
+      background: var(--pad-bg); border: 1px solid var(--pad-border);
+      color: var(--text); font-size: 10.5px; font-weight: 700; cursor: pointer;
+      touch-action: none; backdrop-filter: blur(2px);
+      transition: transform 0.06s ease, background 0.12s ease, border-color 0.12s ease;
+    }
+    .btn.roll { min-width: 48px; height: 44px; font-size: 13px; }
+    .btn.climb { min-width: 48px; height: 36px; border-radius: 18px; }
+    .btn.on, .btn:active {
+      transform: scale(0.96);
+      border-color: var(--pink);
+      background: rgba(255, 111, 145, 0.34);
+    }
+    .btn.stretch.on {
+      border-color: var(--gold); color: var(--gold);
+      background: rgba(255, 209, 102, 0.28);
+    }
+    .btn.thread {
+      border-color: rgba(111, 208, 255, 0.48); color: var(--cyan);
+      background: rgba(12, 24, 58, 0.20);
+    }
+    .btn.thread.ready {
+      box-shadow: 0 0 10px rgba(111, 208, 255, 0.4);
+      background: rgba(111, 208, 255, 0.26);
+    }
+    .btn.thread.charging-green {
+      border-color: var(--green); color: var(--green);
+      box-shadow: 0 0 12px rgba(74, 222, 128, 0.45);
+      background: rgba(74, 222, 128, 0.22);
+    }
+    .btn.thread.charging-yellow {
+      border-color: var(--gold); color: var(--gold);
+      box-shadow: 0 0 14px rgba(255, 209, 102, 0.55);
+      background: rgba(255, 209, 102, 0.26);
+    }
+    .btn.thread.charging-red {
+      border-color: var(--red); color: #ffd6de;
+      box-shadow: 0 0 16px rgba(255, 77, 109, 0.72);
+      background: rgba(255, 77, 109, 0.36);
+    }
+    .btn.thread.towing {
+      border-color: var(--gold); color: var(--gold);
+      box-shadow: 0 0 12px rgba(255, 209, 102, 0.45);
+      background: rgba(255, 209, 102, 0.28);
+    }
+    .btn.cloak {
+      pointer-events: auto;
+      height: 36px; padding: 0 12px; border-radius: 18px;
+      border-color: rgba(185, 215, 255, 0.42); color: #dceaff;
+      background: rgba(12, 18, 48, 0.20);
+    }
+    .btn.cloak.active {
+      border-color: #ffffff; color: #ffffff;
+      background: rgba(111, 208, 255, 0.24);
+      box-shadow: 0 0 10px rgba(207, 228, 255, 0.32);
+    }
+    .btn:disabled { opacity: 0.24; cursor: default; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <div class="top-bar">
+    <div class="top-group">
+      <button class="pill" id="btnTuner">⚙ Werte</button>
+      <button class="pill lvl" id="btnLevel">L0 → L2</button>
+    </div>
+    <div class="top-group">
+      <div class="badge" id="statusBadge">L0 · 3×2 Map · Basis</div>
+      <div class="echo-badge" id="echoCountBadge">Echos: 3/6</div>
+    </div>
+    <button class="pill" id="btnReset">↺ Start</button>
+  </div>
+
+  <div class="tuner" id="tuner">
+    <div class="tuner-row">
+      <span>3×2 Vertikal-Scroll (camY)</span>
+      <input id="chkVertScroll" type="checkbox" checked>
+    </div>
+    <div class="tuner-row">
+      <span>Welt-Höhe (3×H)</span>
+      <input id="slHeight" type="range" min="1.0" max="2.5" step="0.1" value="2.0">
+      <b id="valHeight">2.0×</b>
+    </div>
+    <div class="tuner-row">
+      <span>Welt-Breite (W×2)</span>
+      <input id="slScreens" type="range" min="1.8" max="3.5" step="0.1" value="3.0">
+      <b id="valScreens">3.0×</b>
+    </div>
+    <div class="tuner-row">
+      <span>Roll-Tempo</span>
+      <input id="slSpeed" type="range" min="0.04" max="0.22" step="0.01" value="0.095">
+      <b id="valSpeed">0.10</b>
+    </div>
+    <div class="tuner-row">
+      <span>Echo-Tempo</span>
+      <input id="slEchoSpeed" type="range" min="0.1" max="2.0" step="0.1" value="1.0">
+      <b id="valEchoSpeed">1.0×</b>
+    </div>
+    <div class="tuner-row">
+      <span>Max.-Echos</span>
+      <input id="slMaxEchoes" type="range" min="1" max="12" step="1" value="6">
+      <b id="valMaxEchoes">6</b>
+    </div>
+    <div class="tuner-row">
+      <span>Sprungkraft</span>
+      <input id="slJump" type="range" min="0.24" max="0.55" step="0.01" value="0.34">
+      <b id="valJump">0.34</b>
+    </div>
+    <div class="tuner-row">
+      <span>Sprungweite</span>
+      <input id="slReach" type="range" min="0.6" max="1.8" step="0.1" value="1.15">
+      <b id="valReach">1.2×</b>
+    </div>
+    <div class="tuner-row">
+      <span>Langmachen-Länge</span>
+      <input id="slStretch" type="range" min="1.6" max="3.6" step="0.1" value="2.5">
+      <b id="valStretch">2.5×</b>
+    </div>
+    <div class="tuner-actions">
+      <button class="tuner-btn" id="btnSpawnTestBarrel">+ Echo testen</button>
+      <button class="tuner-btn" id="btnClearSpool">Knäuel lösen</button>
+    </div>
+    <div style="color:rgba(238,242,255,0.74); line-height:1.35;">
+      <b>3×2 Trainings-Map:</b> Unten (3 Screens): Rollen, Langmachen, Wippe &amp; Blöcke · Oben (3 Screens): Echos, Tarnen, Knäuel (Bumerang) &amp; Mond.
+    </div>
+  </div>
+
+  <div class="thumb-hud">
+    <div class="thumb-cluster left">
+      <div class="thumb-row">
+        <button class="btn" id="bJump">SPRUNG</button>
+        <button class="btn stretch" id="bStretch">LANG</button>
+      </div>
+      <div class="thumb-row">
+        <button class="btn thread" id="bThread">FADEN</button>
+      </div>
+    </div>
+
+    <div class="thumb-cluster right">
+      <div class="thumb-row">
+        <button class="btn climb" id="bClimbUp">HOCH</button>
+        <button class="btn climb" id="bClimbDown">AB</button>
+      </div>
+      <div class="thumb-row">
+        <button class="btn roll" id="bLeft">◀</button>
+        <button class="btn roll" id="bRight">▶</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="thumb-center">
+    <button class="btn cloak" id="bCloak">TARNEN (3)</button>
+  </div>
+
+  <script>
+  (() => {
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const statusBadge = document.getElementById('statusBadge');
+    const echoCountBadge = document.getElementById('echoCountBadge');
+    const btnLevel = document.getElementById('btnLevel');
+    const chkVertScroll = document.getElementById('chkVertScroll');
+    const bJump = document.getElementById('bJump');
+    const bThread = document.getElementById('bThread');
+    const bCloak = document.getElementById('bCloak');
+
+    const MAX_CLOAKS_PER_LEVEL = 3;
+    const CLOAK_DURATION = 10.0;
+    const JUMP_LOCK_AFTER_CLOAK = 10.0;
+    const THREAD_GRAB_DIST = 0.085;
+    const THREAD_MIN_DIST = 0.042;
+    const THREAD_MAX_LEN = 0.115;
+    const THREAD_CLIMB_MAX_LEN = 0.22;
+    const MOON_GRAB_DIST = 0.20;
+    const GOLD_SPOOL_DURATION = 4.8;
+    const GOLD_SPOOL_ROPE_LEN = 0.11;
+    const MAX_THROW_CHARGE_TIME = 1.35;
+    const INITIAL_ECHO_COUNT = 3;
+    const ECHO_DISSOLVE_DURATION = 0.34;
+    const ECHO_SPEED_SCALE = 0.5;
+
+    let w = 360, h = 640, dpr = 1, camX = 0, camY = 0, time = 0;
+    let currentLevel = 0;
+
+    const params = {
+      verticalScroll: true,
+      worldHeightMul: 2.0,
+      worldScreens: 3.0,
+      maxSpeed: 0.095,
+      echoSpeedMul: 1.0,
+      maxEchoes: 6,
+      jumpVel: 0.34,
+      jumpReach: 1.15,
+      stretchMul: 2.5
+    };
+
+    const p = {
+      x: 0.04, y: 0.88, vx: 0, vy: 0,
+      r: 14, rot: 0, onGround: true,
+      climbing: false,
+      threadClimbing: false,
+      attachedToMoon: false,
+      attachedToSpool: false,
+      inMoon: false,
+      stretching: false, stretchAmt: 0,
+      swinging: false, swingAng: 0, swingVel: 0,
+      towingId: null,
+      pushingProp: false,
+      snapTimer: 0, snapX: 0, snapY: 0,
+      fadeMsgTimer: 0, fadeMsgText: '', fadeMsgX: 0, fadeMsgY: 0, fadeMsgColor: '#ffd166',
+      weaveOffsetY: 0,
+      cloaked: false, cloakTimer: 0,
+      cloaksLeft: MAX_CLOAKS_PER_LEVEL,
+      jumpLockTimer: 0,
+      trail: [], won: false
+    };
+
+    const throwCharge = { active: false, elapsed: 0, power: 0 };
+    let goldSpool = null;
+
+    const LEVEL_DEFS = {
+      0: {
+        name: 'L0 · 3×2 Training',
+        screens: 3.0,
+        heightMul: 2.0,
+        start: { x: 0.04, y: 0.88 },
+        goal: { x: 0.945, y: 0.10 },
+        moon: { x: 0.62, y: 0.135, r: 25 },
+        spawner: { x: 0.88, y: 0.28, vx: -0.075, interval: 4.5, max: 6 },
+        initialEchoes: [
+          { x: 0.88, y: 0.28, vx: -0.075 },
+          { x: 0.65, y: 0.24, vx: -0.085 },
+          { x: 0.44, y: 0.48, vx:  0.078 }
+        ],
+        seesaw: { x: 0.31, halfW: 0.045, girderId: 1, angle: 0, targetAngle: 0 },
+        swingAnchor: { x: 0.51, y: 0.43, rope: 0.11 },
+        weaveGirderId: 2,
+        weaveGates: [
+          { x: 0.46, dir: -1, passed: false },
+          { x: 0.50, dir:  1, passed: false },
+          { x: 0.54, dir: -1, passed: false }
+        ],
+        goldDeck: { x1: 0.57, x2: 0.68, yTop: 0.25, markers: [0.59, 0.625, 0.66] },
+        girders: [
+          { id: 1, x1: 0.015, x2: 0.58, y1: 0.89, y2: 0.91, hole: { start: 0.21, end: 0.242 }, markers: [0.06, 0.15, 0.31, 0.52] },
+          { id: 2, x1: 0.41, x2: 0.94, y1: 0.73, y2: 0.75, hole: { start: 0.74, end: 0.77 }, markers: [0.45, 0.62, 0.86] },
+          { id: 3, x1: 0.05, x2: 0.34, y1: 0.67, y2: 0.68, markers: [0.10, 0.24] },
+          { id: 4, x1: 0.12, x2: 0.88, y1: 0.51, y2: 0.49, hole: { start: 0.48, end: 0.515 }, markers: [0.18, 0.36, 0.72, 0.83] },
+          { id: 5, x1: 0.22, x2: 0.91, y1: 0.32, y2: 0.30, hole: { start: 0.53, end: 0.565 }, markers: [0.28, 0.44, 0.76, 0.86] },
+          { id: 6, x1: 0.77, x2: 0.975, y1: 0.13, y2: 0.13, markers: [0.82, 0.945] }
+        ],
+        ladders: [
+          { x: 0.55, yTop: 0.74, yBot: 0.90 },
+          { x: 0.10, yTop: 0.68, yBot: 0.89 },
+          { x: 0.18, yTop: 0.50, yBot: 0.67 },
+          { x: 0.82, yTop: 0.30, yBot: 0.49 },
+          { x: 0.27, yTop: 0.31, yBot: 0.50 },
+          { x: 0.82, yTop: 0.13, yBot: 0.30 }
+        ],
+        propsInit: [
+          { id: 'l0-crate-1', x: 0.38, y: 0.90, vx: 0, vy: 0, halfW: 0.015, hNorm: 0.020, onGround: false },
+          { id: 'l0-crate-2', x: 0.67, y: 0.74, vx: 0, vy: 0, halfW: 0.015, hNorm: 0.020, onGround: false },
+          { id: 'l0-crate-3', x: 0.33, y: 0.50, vx: 0, vy: 0, halfW: 0.015, hNorm: 0.020, onGround: false }
+        ],
+        hints: [
+          { x: 0.08, y: 0.82, text: '1. ROLLEN · LANG · SPRUNG' },
+          { x: 0.49, y: 0.83, text: '2. TREPPE & LEITER (3×2)' },
+          { x: 0.21, y: 0.45, text: '3. MITTE · HOCH-SEIL & BLÖCKE' },
+          { x: 0.79, y: 0.25, text: '4. OBEN · ECHOS & TARNEN' },
+          { x: 0.625, y: 0.20, text: '5. KNÄUEL (HOLD / BUMERANG) & MOND' }
+        ]
+      },
+      2: {
+        name: 'WiFilo II · 3×2 Parcours',
+        screens: 3.0,
+        heightMul: 2.0,
+        start: { x: 0.035, y: 0.88 },
+        goal: { x: 0.945, y: 0.11 },
+        moon: { x: 0.61, y: 0.145, r: 25 },
+        spawner: { x: 0.85, y: 0.27, vx: -0.095, interval: 3.2, max: 6 },
+        initialEchoes: [
+          { x: 0.85, y: 0.27, vx: -0.095 },
+          { x: 0.63, y: 0.23, vx: -0.090 },
+          { x: 0.42, y: 0.47, vx:  0.085 }
+        ],
+        seesaw: { x: 0.27, halfW: 0.045, girderId: 1, angle: 0, targetAngle: 0 },
+        swingAnchor: { x: 0.525, y: 0.42, rope: 0.11 },
+        weaveGirderId: 2,
+        weaveGates: [
+          { x: 0.42, dir: -1, passed: false },
+          { x: 0.45, dir:  1, passed: false },
+          { x: 0.48, dir: -1, passed: false },
+          { x: 0.51, dir:  1, passed: false }
+        ],
+        goldDeck: { x1: 0.58, x2: 0.68, yTop: 0.24, markers: [0.60, 0.63, 0.66] },
+        girders: [
+          { id: 1, x1: 0.015, x2: 0.66, y1: 0.89, y2: 0.86, hole: { start: 0.44, end: 0.475 }, markers: [0.06, 0.18, 0.36, 0.55] },
+          { id: 2, x1: 0.32, x2: 0.86, y1: 0.72, y2: 0.74, hole: { start: 0.69, end: 0.728 }, markers: [0.35, 0.54, 0.79] },
+          { id: 3, x1: 0.04, x2: 0.28, y1: 0.66, y2: 0.68, markers: [0.08, 0.18, 0.25] },
+          { id: 4, x1: 0.14, x2: 0.89, y1: 0.49, y2: 0.46, hole: { start: 0.49, end: 0.525 }, markers: [0.18, 0.36, 0.74, 0.85] },
+          { id: 5, x1: 0.22, x2: 0.90, y1: 0.31, y2: 0.29, hole: { start: 0.52, end: 0.56 }, markers: [0.28, 0.45, 0.77, 0.86] },
+          { id: 6, x1: 0.78, x2: 0.975, y1: 0.14, y2: 0.14, markers: [0.83, 0.945] }
+        ],
+        ladders: [
+          { x: 0.62, yTop: 0.73, yBot: 0.87 },
+          { x: 0.08, yTop: 0.67, yBot: 0.88 },
+          { x: 0.17, yTop: 0.49, yBot: 0.67 },
+          { x: 0.82, yTop: 0.29, yBot: 0.47 },
+          { x: 0.83, yTop: 0.14, yBot: 0.29 }
+        ],
+        propsInit: [
+          { id: 'l2-crate-1', x: 0.20, y: 0.87, vx: 0, vy: 0, halfW: 0.014, hNorm: 0.020, onGround: false },
+          { id: 'l2-crate-2', x: 0.58, y: 0.72, vx: 0, vy: 0, halfW: 0.014, hNorm: 0.020, onGround: false },
+          { id: 'l2-crate-3', x: 0.76, y: 0.46, vx: 0, vy: 0, halfW: 0.014, hNorm: 0.020, onGround: false }
+        ],
+        hints: []
+      }
+    };
+
+    let lvl = LEVEL_DEFS[currentLevel];
+    let pullProps = [];
+    const echoes = [];
+    let echoSpawnTimer = 0;
+    const input = { left: false, right: false, climbUp: false, climbDown: false, stretch: false };
+
+    function showToast(text, nx, ny, color = '#ffd166') {
+      p.fadeMsgText = text;
+      p.fadeMsgX = nx;
+      p.fadeMsgY = ny;
+      p.fadeMsgColor = color;
+      p.fadeMsgTimer = 0.95;
+    }
+
+    function updateEchoCountBadge() {
+      const activeCount = echoes.filter(ec => !ec.dissolving).length;
+      echoCountBadge.textContent = `Echos: ${activeCount}/${params.maxEchoes}`;
+    }
+
+    function enforceMaxEchoes() {
+      const active = echoes.filter(ec => !ec.dissolving);
+      if (active.length > params.maxEchoes) {
+        let excess = active.length - params.maxEchoes;
+        for (let i = echoes.length - 1; i >= 0 && excess > 0; i--) {
+          if (!echoes[i].dissolving) {
+            echoes[i].dissolving = true;
+            echoes[i].dissolveTimer = ECHO_DISSOLVE_DURATION;
+            excess -= 1;
+          }
+        }
+      }
+      updateEchoCountBadge();
+    }
+
+    function applyLevelConfig(levelNum) {
+      currentLevel = levelNum;
+      lvl = LEVEL_DEFS[currentLevel];
+      params.worldScreens = lvl.screens;
+      params.worldHeightMul = lvl.heightMul || 2.0;
+      params.maxEchoes = lvl.spawner?.max || 6;
+
+      const slScreens = document.getElementById('slScreens');
+      const valScreens = document.getElementById('valScreens');
+      if (slScreens && valScreens) {
+        slScreens.value = params.worldScreens.toFixed(1);
+        valScreens.textContent = params.worldScreens.toFixed(1) + '×';
+      }
+      const slHeight = document.getElementById('slHeight');
+      const valHeight = document.getElementById('valHeight');
+      if (slHeight && valHeight) {
+        slHeight.value = params.worldHeightMul.toFixed(1);
+        valHeight.textContent = params.worldHeightMul.toFixed(1) + '×';
+      }
+      const slMaxEchoes = document.getElementById('slMaxEchoes');
+      const valMaxEchoes = document.getElementById('valMaxEchoes');
+      if (slMaxEchoes && valMaxEchoes) {
+        slMaxEchoes.value = String(params.maxEchoes);
+        valMaxEchoes.textContent = String(params.maxEchoes);
+      }
+
+      btnLevel.textContent = currentLevel === 0 ? 'L0 → L2' : 'L2 → L0';
+      reset(true);
+    }
+
+    function resize() {
+      w = window.innerWidth || 360;
+      h = window.innerHeight || 640;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      p.r = Math.max(11, Math.min(15, w * 0.030));
+    }
+
+    function worldW() { return w * params.worldScreens; }
+    function worldH() { return params.verticalScroll ? h * params.worldHeightMul : h; }
+    function toSX(nx) { return nx * worldW() - camX; }
+    function toSY(ny) { return ny * worldH() - camY; }
+
+    function girderYAt(g, nx) {
+      const t = Math.max(0, Math.min(1, (nx - g.x1) / Math.max(0.001, g.x2 - g.x1)));
+      let y = g.y1 + (g.y2 - g.y1) * t;
+      if (lvl.seesaw && g.id === lvl.seesaw.girderId && Math.abs(nx - lvl.seesaw.x) <= lvl.seesaw.halfW) {
+        const rel = (nx - lvl.seesaw.x) / lvl.seesaw.halfW;
+        y += rel * lvl.seesaw.angle * 0.03 - 0.009;
+      }
+      return y;
+    }
+
+    function isOverGirderHole(g, nx, isProp = false) {
+      if (!g.hole) return false;
+      const pad = isProp ? 0.003 : 0.009;
+      return nx > g.hole.start + pad && nx < g.hole.end - pad;
+    }
+
+    function findSupportingSurface(nx, curY, vy, reachMargin = 0.022, isProp = false) {
+      if (vy < -0.015) return null;
+      let best = null;
+      let bestDist = reachMargin;
+
+      if (lvl.goldDeck && nx >= lvl.goldDeck.x1 - 0.01 && nx <= lvl.goldDeck.x2 + 0.01) {
+        const diff = lvl.goldDeck.yTop - curY;
+        if (diff >= -0.012 && diff <= bestDist) {
+          bestDist = diff;
+          best = { girder: null, isGold: true, y: lvl.goldDeck.yTop };
+        }
+      }
+
+      for (const g of lvl.girders) {
+        if (nx >= g.x1 - 0.01 && nx <= g.x2 + 0.01) {
+          if (isProp && isOverGirderHole(g, nx, true)) continue;
+          const gy = girderYAt(g, nx);
+          const diff = gy - curY;
+          if (diff >= -0.012 && diff <= bestDist) {
+            bestDist = diff;
+            best = { girder: g, isGold: false, y: gy };
+          }
+        }
+      }
+      return best;
+    }
+
+    function hasFloorAhead(prop, nextX) {
+      if (lvl.goldDeck && nextX >= lvl.goldDeck.x1 - 0.004 && nextX <= lvl.goldDeck.x2 + 0.004) {
+        if (Math.abs(lvl.goldDeck.yTop - prop.y) < 0.035) return true;
+      }
+      for (const g of lvl.girders) {
+        if (nextX >= g.x1 - 0.004 && nextX <= g.x2 + 0.004) {
+          if (isOverGirderHole(g, nextX, true)) return false;
+          if (Math.abs(girderYAt(g, nextX) - prop.y) < 0.035) return true;
+        }
+      }
+      return false;
+    }
+
+    function findNearbyLadder(nx, ny) {
+      for (const l of lvl.ladders) {
+        if (Math.abs(nx - l.x) < 0.026 && ny >= l.yTop - 0.02 && ny <= l.yBot + 0.02) {
+          return l;
+        }
+      }
+      return null;
+    }
+
+    function findNearestPullProp() {
+      let best = null;
+      let bestD = THREAD_GRAB_DIST;
+      for (const prop of pullProps) {
+        const d = Math.hypot(prop.x - p.x, (prop.y - prop.hNorm * 0.5) - (p.y - 0.009));
+        if (d <= bestD) { bestD = d; best = prop; }
+      }
+      return best;
+    }
+
+    function getActiveTowProp() {
+      if (!p.towingId) return null;
+      return pullProps.find(pr => pr.id === p.towingId) || null;
+    }
+
+    function breakThreadAt(prop) {
+      if (prop) {
+        p.snapX = (p.x + prop.x) * 0.5;
+        p.snapY = (p.y - 0.008 + (prop.y - prop.hNorm * 0.5)) * 0.5;
+      } else {
+        p.snapX = p.x; p.snapY = p.y - 0.008;
+      }
+      p.snapTimer = 0.45; p.towingId = null; p.threadClimbing = false;
+      p.attachedToMoon = false; p.attachedToSpool = false; p.inMoon = false;
+    }
+
+    function releaseSpoolConnection(reasonText = '') {
+      if (goldSpool && reasonText) showToast(reasonText, goldSpool.x, goldSpool.y - 0.02, '#ffd166');
+      p.swinging = false; p.threadClimbing = false; p.attachedToSpool = false; p.swingVel = 0;
+    }
+
+    function attachToGoldSpool() {
+      if (!goldSpool || goldSpool.life <= 0) return;
+      goldSpool.phase = 'anchored'; goldSpool.vx = 0; goldSpool.vy = 0;
+      p.swinging = true; p.threadClimbing = true; p.attachedToSpool = true; p.attachedToMoon = false;
+      p.climbing = false; p.onGround = false;
+      p.swingAng = Math.atan2(p.x - goldSpool.x, Math.max(0.025, p.y - goldSpool.y));
+      p.swingVel = (goldSpool.rollDir || 0) * 1.15;
+    }
+
+    function throwGoldSpoolWithPower(power) {
+      const rollDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+      const isIdle = rollDir === 0 && Math.abs(p.vx) < 0.012;
+      const clampedPower = Math.max(0.08, Math.min(1.0, power));
+      const overcharged = clampedPower > 0.78;
+
+      let vx = 0, vy = 0;
+      if (isIdle) {
+        const upSpeed = 0.19 + clampedPower * 0.28;
+        vx = overcharged ? 0.04 : 0; vy = -upSpeed;
+      } else {
+        const dir = rollDir !== 0 ? rollDir : Math.sign(p.vx || 1);
+        const horizSpeed = 0.06 + clampedPower * 0.26;
+        const vertSpeed = 0.11 + clampedPower * 0.20;
+        vx = dir * horizSpeed; vy = -vertSpeed;
+      }
+
+      const startX = Math.max(0.03, Math.min(0.97, p.x + vx * 0.04));
+      const startY = Math.max(0.05, Math.min(0.95, p.y - 0.018));
+
+      goldSpool = {
+        x: startX, y: startY, vx, vy,
+        rollDir, power: clampedPower, overcharged,
+        phase: 'flying', flightTime: 0,
+        maxFlightTime: overcharged ? 0.58 : (0.26 + clampedPower * 0.24),
+        life: GOLD_SPOOL_DURATION, maxLife: GOLD_SPOOL_DURATION,
+        ropeLen: GOLD_SPOOL_ROPE_LEN, rot: 0, returnedOnce: false
+      };
+
+      if (overcharged) showToast('VIEL SPASS! (Bumerang)', startX, startY - 0.02, '#ff4d6d');
+      else if (clampedPower > 0.52) showToast('Knapp… mal sehen!', startX, startY - 0.02, '#ffd166');
+      else showToast(isIdle ? '✦ Knäuel hoch' : '✦ Sauberer Wurf', startX, startY - 0.02, '#4ade80');
+    }
+
+    function canUseAnchor() {
+      if (!lvl.swingAnchor) return false;
+      return Math.hypot(p.x - lvl.swingAnchor.x, p.y - lvl.swingAnchor.y) < 0.145;
+    }
+
+    function canUseMoon() {
+      if (!lvl.moon) return false;
+      return Math.hypot(p.x - lvl.moon.x, p.y - lvl.moon.y) < MOON_GRAB_DIST;
+    }
+
+    function canUseGoldSpool() {
+      if (!goldSpool || goldSpool.life <= 0) return false;
+      return Math.hypot(p.x - goldSpool.x, p.y - goldSpool.y) <= THREAD_CLIMB_MAX_LEN;
+    }
+
+    function getAnchorPoint() {
+      if (p.attachedToMoon && lvl.moon) return { x: lvl.moon.x, y: lvl.moon.y, isMoon: true, isSpool: false };
+      if (p.attachedToSpool && goldSpool && goldSpool.life > 0) return { x: goldSpool.x, y: goldSpool.y, isMoon: false, isSpool: true };
+      if (lvl.swingAnchor) return { x: lvl.swingAnchor.x, y: lvl.swingAnchor.y, isMoon: false, isSpool: false };
+      return null;
+    }
+
+    function makeEcho(x, y, vx) {
+      return {
+        x, y,
+        spawnX: x, spawnY: y, spawnVx: vx * ECHO_SPEED_SCALE,
+        vx: vx * ECHO_SPEED_SCALE, vy: 0, rot: 0,
+        onGround: false, hopCooldown: 0.4,
+        spookedTimer: 0, spookedOnce: false,
+        dissolving: false, dissolveTimer: 0
+      };
+    }
+
+    function spawnEcho(customX = null, customY = null, customVx = null, bypassCap = false) {
+      const activeCount = echoes.filter(ec => !ec.dissolving).length;
+      if (!bypassCap && activeCount >= params.maxEchoes) return;
+      const sp = lvl.spawner;
+      const sx = customX ?? sp.x;
+      const sy = customY ?? sp.y;
+      const svx = customVx ?? sp.vx;
+      echoes.push(makeEcho(sx, sy, svx));
+      updateEchoCountBadge();
+    }
+
+    function respawnEchoAtStart(ec) {
+      ec.x = ec.spawnX;
+      ec.y = ec.spawnY;
+      ec.vx = ec.spawnVx;
+      ec.vy = 0;
+      ec.rot = 0;
+      ec.onGround = false;
+      ec.hopCooldown = 0.4;
+      ec.spookedTimer = 0;
+      ec.spookedOnce = false;
+      ec.dissolving = false;
+      ec.dissolveTimer = 0;
+    }
+
+    function seedInitialEchoes() {
+      echoes.length = 0;
+      const list = lvl.initialEchoes && lvl.initialEchoes.length
+        ? lvl.initialEchoes.slice(0, INITIAL_ECHO_COUNT)
+        : [];
+      const count = Math.min(INITIAL_ECHO_COUNT, params.maxEchoes);
+      for (let i = 0; i < count; i++) {
+        const item = list[i] || {
+          x: Math.max(0.15, Math.min(0.92, lvl.spawner.x - i * 0.14)),
+          y: lvl.spawner.y,
+          vx: lvl.spawner.vx
+        };
+        echoes.push(makeEcho(item.x, item.y, item.vx));
+      }
+      updateEchoCountBadge();
+    }
+
+    function getChargeZone() {
+      if (throwCharge.power <= 0.52) return 'green';
+      if (throwCharge.power <= 0.78) return 'yellow';
+      return 'red';
+    }
+
+    function syncActionUi() {
+      const towing = !!getActiveTowProp();
+      const movementLock = towing || p.pushingProp;
+      if (p.cloaked) {
+        bCloak.textContent = `TARNEN ${Math.ceil(p.cloakTimer)}s (${p.cloaksLeft})`;
+        bCloak.classList.add('active'); bCloak.disabled = true;
+      } else {
+        bCloak.textContent = `TARNEN (${p.cloaksLeft})`;
+        bCloak.classList.remove('active'); bCloak.disabled = p.cloaksLeft <= 0 || p.won;
+      }
+
+      if (p.jumpLockTimer > 0) {
+        bJump.textContent = `SPRUNG ${Math.ceil(p.jumpLockTimer)}s`; bJump.disabled = true;
+      } else if (movementLock) {
+        bJump.textContent = 'SPRUNG ×'; bJump.disabled = true;
+      } else {
+        bJump.textContent = 'SPRUNG'; bJump.disabled = p.cloaked;
+      }
+
+      const activeLine = towing || p.swinging || p.threadClimbing || p.attachedToMoon || p.attachedToSpool;
+      bThread.classList.remove('charging-green', 'charging-yellow', 'charging-red');
+      bThread.classList.toggle('towing', activeLine);
+
+      if (throwCharge.active) {
+        const zone = getChargeZone();
+        bThread.classList.add(`charging-${zone}`);
+        const pct = Math.round(throwCharge.power * 100);
+        bThread.textContent = zone === 'red' ? `ROT ${pct}%!` : `POWER ${pct}%`;
+      } else if (activeLine) {
+        bThread.textContent = 'LÖSEN';
+      } else if (goldSpool && goldSpool.life > 0) {
+        const tag = goldSpool.phase === 'boomerang' ? 'BUMERANG' : 'KNÄUEL';
+        bThread.textContent = `${tag} ${goldSpool.life.toFixed(1)}s`;
+      } else {
+        bThread.textContent = 'FADEN';
+      }
+    }
+
+    function activateCloak() {
+      if (p.cloaked || p.cloaksLeft <= 0 || p.won) return;
+      throwCharge.active = false; throwCharge.elapsed = 0; throwCharge.power = 0;
+      p.towingId = null; p.pushingProp = false; p.threadClimbing = false;
+      p.attachedToMoon = false; p.attachedToSpool = false; p.inMoon = false;
+      p.cloaksLeft -= 1; p.cloaked = true; p.cloakTimer = CLOAK_DURATION;
+      p.vx = 0; p.vy = 0; p.swinging = false; p.swingVel = 0; p.stretching = false;
+      echoes.forEach(ec => { ec.spookedOnce = false; });
+      syncActionUi();
+    }
+
+    function jump() {
+      if (p.cloaked || p.jumpLockTimer > 0 || p.swinging || p.threadClimbing || getActiveTowProp() || p.pushingProp) return;
+      if (p.climbing) { p.climbing = false; p.vy = -params.jumpVel * 0.85; return; }
+      if (!p.onGround) return;
+      const onSeesaw = lvl.seesaw && p.y > 0.80 && Math.abs(p.x - lvl.seesaw.x) <= lvl.seesaw.halfW;
+      p.vy = -params.jumpVel * (onSeesaw ? 1.12 : 1.0);
+      if (input.right) p.vx = Math.max(p.vx, params.maxSpeed * params.jumpReach);
+      if (input.left)  p.vx = Math.min(p.vx, -params.maxSpeed * params.jumpReach);
+      p.onGround = false;
+    }
+
+    function beginThreadAction() {
+      if (p.cloaked) return;
+      if (getActiveTowProp()) { p.towingId = null; syncActionUi(); return; }
+      if (p.swinging || p.threadClimbing || p.attachedToMoon || p.attachedToSpool) {
+        const launchBoost = p.inMoon ? 0.65 : (p.attachedToSpool ? 1.05 : 1.12);
+        p.swinging = false; p.threadClimbing = false; p.attachedToMoon = false; p.attachedToSpool = false; p.inMoon = false;
+        p.vx = Math.sign(p.vx || -1) * (params.maxSpeed * params.jumpReach * launchBoost);
+        p.vy = -params.jumpVel * 0.78;
+        syncActionUi(); return;
+      }
+      if (canUseGoldSpool() && goldSpool && goldSpool.phase === 'anchored') {
+        attachToGoldSpool(); syncActionUi(); return;
+      }
+      if (canUseMoon() && Math.hypot(p.x - lvl.moon.x, p.y - lvl.moon.y) <= THREAD_CLIMB_MAX_LEN) {
+        p.swinging = true; p.threadClimbing = true; p.attachedToMoon = true; p.attachedToSpool = false;
+        p.climbing = false; p.onGround = false;
+        p.swingAng = Math.atan2(p.x - lvl.moon.x, Math.max(0.03, p.y - lvl.moon.y));
+        p.swingVel = -1.2; syncActionUi(); return;
+      }
+      const prop = findNearestPullProp();
+      if (prop) {
+        p.towingId = prop.id; p.swinging = false; p.threadClimbing = false; p.attachedToMoon = false; p.attachedToSpool = false;
+        syncActionUi(); return;
+      }
+      if (canUseAnchor()) {
+        p.swinging = true; p.threadClimbing = true; p.attachedToMoon = false; p.attachedToSpool = false;
+        p.climbing = false; p.onGround = false;
+        p.swingAng = Math.atan2(p.x - lvl.swingAnchor.x, Math.max(0.04, p.y - lvl.swingAnchor.y));
+        p.swingVel = -1.75; syncActionUi(); return;
+      }
+      throwCharge.active = true; throwCharge.elapsed = 0; throwCharge.power = 0.12;
+      syncActionUi();
+    }
+
+    function releaseThreadAction() {
+      if (!throwCharge.active) return;
+      const finalPower = throwCharge.power;
+      throwCharge.active = false; throwCharge.elapsed = 0; throwCharge.power = 0;
+      if (!p.cloaked) throwGoldSpoolWithPower(finalPower);
+      syncActionUi();
+    }
+
+    function reset(fullReset = true) {
+      p.x = lvl.start.x; p.y = lvl.start.y; p.vx = 0; p.vy = 0;
+      p.rot = 0; p.onGround = true; p.climbing = false;
+      p.threadClimbing = false; p.attachedToMoon = false; p.attachedToSpool = false; p.inMoon = false;
+      p.stretching = false; p.stretchAmt = 0; p.swinging = false;
+      p.towingId = null; p.pushingProp = false; p.snapTimer = 0; p.fadeMsgTimer = 0;
+      p.weaveOffsetY = 0; p.cloaked = false; p.cloakTimer = 0;
+      p.cloaksLeft = MAX_CLOAKS_PER_LEVEL; p.jumpLockTimer = 0;
+      p.trail = []; p.won = false;
+      throwCharge.active = false; throwCharge.elapsed = 0; throwCharge.power = 0;
+      goldSpool = null;
+      pullProps = lvl.propsInit.map(pr => ({ ...pr }));
+      if (lvl.seesaw) { lvl.seesaw.angle = 0; lvl.seesaw.targetAngle = 0; }
+      lvl.weaveGates.forEach(g => { g.passed = false; });
+      if (fullReset) {
+        seedInitialEchoes();
+      } else {
+        enforceMaxEchoes();
+      }
+      echoSpawnTimer = currentLevel === 0 ? 3.2 : 2.0;
+      camX = 0;
+      camY = Math.max(0, worldH() - h);
+      syncActionUi();
+      statusBadge.textContent = currentLevel === 0 ? 'L0 · 3×2 Map · Basis' : `${lvl.name} · Unten`;
+    }
+
+    function recordDeathEchoAndReset() {
+      const deathX = Math.max(0.04, Math.min(0.96, p.x));
+      const deathY = Math.max(0.12, Math.min(0.88, p.y - 0.04));
+      const deathVx = (Math.abs(p.vx) > 0.02 ? Math.sign(p.vx) : -1) * 0.075;
+      spawnEcho(deathX, deathY, deathVx);
+      reset(false);
+      showToast('✦ Echo geboren', deathX, deathY + 0.02, '#eef7ff');
+    }
+
+    function updateGoldSpool(dt) {
+      if (throwCharge.active) {
+        throwCharge.elapsed += dt;
+        throwCharge.power = Math.min(1.0, 0.12 + (throwCharge.elapsed / MAX_THROW_CHARGE_TIME) * 0.88);
+      }
+      if (!goldSpool) return;
+      goldSpool.life -= dt;
+      goldSpool.rot += dt * (goldSpool.phase === 'boomerang' ? 14 : 5.5);
+      if (goldSpool.life <= 0) {
+        const wasAttached = p.attachedToSpool;
+        goldSpool = null;
+        if (wasAttached) releaseSpoolConnection('Knäuel verweht');
+        return;
+      }
+      if (goldSpool.phase === 'flying') {
+        goldSpool.flightTime += dt;
+        goldSpool.x = Math.max(0.025, Math.min(0.975, goldSpool.x + goldSpool.vx * dt));
+        goldSpool.y = Math.max(0.04, Math.min(0.96, goldSpool.y + goldSpool.vy * dt));
+        goldSpool.vy += 0.28 * dt;
+        const hitBoundary = goldSpool.x <= 0.03 || goldSpool.x >= 0.97 || goldSpool.y <= 0.05;
+        if (goldSpool.flightTime >= goldSpool.maxFlightTime || hitBoundary) {
+          if (goldSpool.overcharged || hitBoundary || goldSpool.power > 0.62) {
+            goldSpool.phase = 'boomerang';
+            if (!goldSpool.returnedOnce) {
+              goldSpool.returnedOnce = true;
+              showToast('↩ Bumerang!', goldSpool.x, goldSpool.y - 0.018, '#ff6f91');
+            }
+          } else {
+            goldSpool.phase = 'anchored'; goldSpool.vx = 0; goldSpool.vy = 0;
+            attachToGoldSpool();
+          }
+        }
+      } else if (goldSpool.phase === 'boomerang') {
+        const dx = p.x - goldSpool.x;
+        const dy = (p.y - 0.014) - goldSpool.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 0.038) {
+          attachToGoldSpool();
+          showToast('✦ Gefangen!', goldSpool.x, goldSpool.y - 0.018, '#4ade80');
+        } else {
+          const returnSpeed = 0.32 + goldSpool.power * 0.20;
+          const nx = dx / Math.max(0.0001, dist);
+          const ny = dy / Math.max(0.0001, dist);
+          const curve = Math.sin(time * 16) * 0.045;
+          goldSpool.x += (nx * returnSpeed - ny * curve) * dt;
+          goldSpool.y += (ny * returnSpeed + nx * curve) * dt;
+        }
+      }
+    }
+
+    function updatePullProps(dt) {
+      p.pushingProp = false;
+      const towProp = getActiveTowProp();
+      const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+
+      if (!p.cloaked) {
+        for (const prop of pullProps) {
+          const sameBand = Math.abs(prop.y - p.y) < 0.026;
+          const dx = prop.x - p.x;
+          if (sameBand && Math.abs(dx) < prop.halfW + 0.022 && dir !== 0 && Math.sign(dx) === dir) {
+            p.pushingProp = true;
+            const pushPower = p.stretchAmt > 0.35 ? 0.34 : 0.22;
+            const candidateX = Math.max(0.03, Math.min(0.97, prop.x + dir * pushPower * dt));
+            if (hasFloorAhead(prop, candidateX)) {
+              prop.vx += dir * pushPower * 2.2 * dt;
+              p.vx = Math.sign(p.vx) * Math.min(Math.abs(p.vx), params.maxSpeed * 0.62);
+            } else {
+              prop.onGround = false; prop.vx += dir * 0.08 * dt;
+            }
+          }
+        }
+      }
+
+      if (towProp && !p.cloaked) {
+        const dx = p.x - towProp.x;
+        const dy = (p.y - 0.008) - (towProp.y - towProp.hNorm * 0.5);
+        const dist = Math.hypot(dx, dy);
+        if (dist > THREAD_MAX_LEN) {
+          breakThreadAt(towProp);
+        } else if (towProp.onGround && dist > THREAD_MIN_DIST) {
+          const pullDir = Math.sign(dx);
+          const candidateX = Math.max(0.03, Math.min(0.97, towProp.x + pullDir * 0.095 * dt));
+          if (hasFloorAhead(towProp, candidateX)) {
+            towProp.vx += pullDir * 0.26 * dt;
+            p.vx *= 0.88;
+          } else {
+            towProp.onGround = false; towProp.vx += pullDir * 0.05 * dt;
+          }
+        }
+      }
+
+      for (const prop of pullProps) {
+        prop.vx *= Math.pow(0.03, dt);
+        prop.x = Math.max(0.03, Math.min(0.97, prop.x + prop.vx * dt));
+        if (!prop.onGround || !hasFloorAhead(prop, prop.x)) {
+          prop.onGround = false; prop.vy += 0.88 * dt;
+        }
+        const nextY = prop.y + prop.vy * dt;
+        const sup = findSupportingSurface(prop.x, nextY, prop.vy, 0.020, true);
+        if (sup) { prop.y = sup.y; prop.vy = 0; prop.onGround = true; }
+        else { prop.y = nextY; prop.onGround = false; }
+
+        if (towProp && towProp.id === prop.id) {
+          const curDist = Math.hypot(p.x - prop.x, (p.y - 0.008) - (prop.y - prop.hNorm * 0.5));
+          if (curDist > THREAD_MAX_LEN) breakThreadAt(prop);
+        }
+        if (prop.y > 1.04) {
+          if (towProp && towProp.id === prop.id) breakThreadAt(prop);
+          prop.y = 1.12; prop.vy = 0;
+        }
+      }
+    }
+
+    function update(dt) {
+      time += dt;
+      if (p.snapTimer > 0) p.snapTimer = Math.max(0, p.snapTimer - dt);
+      if (p.fadeMsgTimer > 0) p.fadeMsgTimer = Math.max(0, p.fadeMsgTimer - dt);
+      updateGoldSpool(dt);
+      if (p.jumpLockTimer > 0) p.jumpLockTimer = Math.max(0, p.jumpLockTimer - dt);
+
+      if (p.cloaked) {
+        p.cloakTimer = Math.max(0, p.cloakTimer - dt);
+        p.vx = 0; p.vy = 0; p.swingVel = 0; p.stretching = false;
+        p.stretchAmt += (0 - p.stretchAmt) * Math.min(1, dt * 14);
+        bThread.classList.remove('ready');
+        if (p.cloakTimer <= 0) { p.cloaked = false; p.jumpLockTimer = JUMP_LOCK_AFTER_CLOAK; }
+      } else {
+        const nearLad = findNearbyLadder(p.x, p.y);
+        const climbingDown = !!(input.climbDown && nearLad && p.y < nearLad.yBot - 0.003);
+        const climbingUp = !!(input.climbUp && nearLad && p.y > nearLad.yTop + 0.003);
+
+        p.stretching = !!input.stretch && !p.swinging && !p.climbing && !climbingDown && !p.threadClimbing;
+        p.stretchAmt += ((p.stretching ? 1 : 0) - p.stretchAmt) * Math.min(1, dt * 14);
+        const hasGrabTarget = canUseGoldSpool() || canUseMoon() || !!findNearestPullProp() || canUseAnchor() || p.swinging || p.threadClimbing;
+        bThread.classList.toggle('ready', hasGrabTarget);
+
+        if (lvl.seesaw) {
+          if (p.y > 0.80 && Math.abs(p.x - lvl.seesaw.x) <= lvl.seesaw.halfW + 0.01 && p.onGround) {
+            lvl.seesaw.targetAngle = Math.max(-0.24, Math.min(0.24, ((p.x - lvl.seesaw.x) / lvl.seesaw.halfW) * 0.22));
+          } else {
+            lvl.seesaw.targetAngle = 0;
+          }
+          lvl.seesaw.angle += (lvl.seesaw.targetAngle - lvl.seesaw.angle) * Math.min(1, dt * 8);
+        }
+
+        const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+        const anc = getAnchorPoint();
+
+        if ((p.swinging || p.threadClimbing) && anc) {
+          let dx = p.x - anc.x, dy = p.y - anc.y, len = Math.hypot(dx, dy);
+          if (p.threadClimbing && len <= THREAD_CLIMB_MAX_LEN) {
+            const climbSpeed = 0.14;
+            if (input.climbUp) len = Math.max(0.014, len - climbSpeed * dt);
+            if (input.climbDown) len = Math.min(THREAD_CLIMB_MAX_LEN, len + climbSpeed * dt);
+          } else if (len > THREAD_CLIMB_MAX_LEN) {
+            p.threadClimbing = false;
+          }
+          if (anc.isMoon && len <= 0.024) {
+            p.inMoon = true; p.swingVel *= 0.90; p.swingAng += dir * 0.8 * dt;
+            p.x = anc.x + Math.sin(p.swingAng) * 0.010;
+            p.y = anc.y + Math.cos(p.swingAng) * 0.010;
+            p.vx = 0; p.vy = 0;
+          } else {
+            p.inMoon = false;
+            p.swingVel += dir * 2.8 * dt - Math.sin(p.swingAng) * 5.2 * dt;
+            p.swingVel *= 0.994;
+            p.swingAng = Math.max(-1.05, Math.min(1.05, p.swingAng + p.swingVel * dt));
+            const effectiveLen = Math.max(0.014, len);
+            p.x = Math.max(0.025, Math.min(0.975, anc.x + Math.sin(p.swingAng) * effectiveLen));
+            p.y = anc.y + Math.cos(p.swingAng) * effectiveLen;
+            p.vx = Math.cos(p.swingAng) * p.swingVel * effectiveLen;
+            p.rot += (p.swingVel + ((input.climbUp ? -1 : 0) + (input.climbDown ? 1 : 0)) * 3.5) * dt * 1.6;
+          }
+          p.weaveOffsetY *= 0.85;
+        } else if (climbingUp || climbingDown || (p.climbing && nearLad && (input.climbUp || input.climbDown))) {
+          p.climbing = true; p.onGround = false; p.vx = 0; p.vy = 0;
+          p.x += (nearLad.x - p.x) * Math.min(1, dt * 12);
+          if (input.climbUp) {
+            p.y = Math.max(nearLad.yTop, p.y - 0.12 * dt);
+            if (p.y <= nearLad.yTop + 0.003) {
+              const topSup = findSupportingSurface(p.x, nearLad.yTop + 0.008, 0);
+              p.climbing = false; p.y = topSup ? topSup.y : nearLad.yTop; p.onGround = true;
+            }
+          } else if (input.climbDown) {
+            p.y = Math.min(nearLad.yBot, p.y + 0.13 * dt);
+            if (p.y >= nearLad.yBot - 0.003) {
+              const botSup = findSupportingSurface(p.x, nearLad.yBot + 0.008, 0.1);
+              p.climbing = false; p.y = botSup ? botSup.y : nearLad.yBot; p.onGround = true;
+            }
+          }
+        } else {
+          if (p.climbing) { p.climbing = false; p.onGround = true; }
+          const towing = !!getActiveTowProp();
+          const airBoost = !p.onGround ? params.jumpReach : 1.0;
+          const towPenalty = towing ? 0.68 : 1.0;
+          const speedMul = (p.stretchAmt > 0.4 ? 0.88 : 1.0) * airBoost * towPenalty;
+          p.vx += dir * params.maxSpeed * 5.5 * speedMul * dt;
+          p.vx *= Math.pow(0.025, dt);
+          const cap = params.maxSpeed * speedMul;
+          if (Math.abs(p.vx) > cap) p.vx = Math.sign(p.vx) * cap;
+
+          const nextX = Math.max(0.025, Math.min(0.975, p.x + p.vx * dt));
+          let targetWeave = 0;
+          if (p.y > 0.66 && p.y < 0.79) {
+            lvl.weaveGates.forEach(g => {
+              const dist = Math.abs(nextX - g.x);
+              if (dist < 0.024) { g.passed = true; targetWeave += g.dir * (1 - dist / 0.024) * 9; }
+            });
+          }
+          p.weaveOffsetY += (targetWeave - p.weaveOffsetY) * Math.min(1, dt * 10);
+          p.x = nextX;
+          p.rot += (p.vx * worldW() * dt) / Math.max(12, p.r);
+
+          p.vy += 0.92 * dt;
+          const nextY = p.y + p.vy * dt;
+          const support = findSupportingSurface(p.x, nextY, p.vy);
+          if (support) { p.y = support.y; p.vy = 0; p.onGround = true; }
+          else { p.y = nextY; p.onGround = false; }
+
+          if (p.y > 1.03) {
+            recordDeathEchoAndReset();
+            return;
+          }
+        }
+      }
+
+      updatePullProps(dt);
+      syncActionUi();
+
+      echoSpawnTimer -= dt;
+      const activeEchoCount = echoes.filter(ec => !ec.dissolving).length;
+      if (echoSpawnTimer <= 0 && activeEchoCount < params.maxEchoes) {
+        spawnEcho();
+        echoSpawnTimer = lvl.spawner.interval;
+      }
+
+      let echoListChanged = false;
+      for (let i = echoes.length - 1; i >= 0; i--) {
+        const ec = echoes[i];
+        if (ec.dissolving) {
+          ec.dissolveTimer -= dt;
+          ec.rot += dt * 5.5;
+          if (ec.dissolveTimer <= 0) {
+            echoes.splice(i, 1);
+            echoListChanged = true;
+          }
+          continue;
+        }
+
+        ec.hopCooldown = Math.max(0, ec.hopCooldown - dt);
+        ec.spookedTimer = Math.max(0, ec.spookedTimer - dt);
+        if (p.cloaked && !ec.spookedOnce && Math.abs(ec.x - p.x) < 0.065 && Math.abs(ec.y - p.y) < 0.045) {
+          ec.spookedOnce = true; ec.spookedTimer = 1.25; ec.vx *= 0.65;
+        }
+        const speedScale = params.echoSpeedMul * (ec.spookedTimer > 0.6 ? 0.55 : (ec.spookedTimer > 0 ? 0.80 : 1.0));
+        ec.x += ec.vx * speedScale * dt;
+        ec.rot += (ec.vx * speedScale * worldW() * dt) / 10;
+        ec.vy += 0.55 * dt;
+        const nextEY = ec.y + ec.vy * dt;
+        const margin = ec.onGround ? 0.028 : 0.020;
+        const eSup = findSupportingSurface(ec.x, nextEY, ec.vy, margin);
+        if (eSup) {
+          ec.y += (eSup.y - ec.y) * Math.min(1, dt * 24);
+          ec.vy = 0; ec.onGround = true;
+          const baseEchoVx = ECHO_SPEED_SCALE * params.echoSpeedMul;
+          if (eSup.isGold) ec.vx = -0.095 * baseEchoVx;
+          else if (eSup.girder && eSup.girder.id === 5) {
+            ec.vx = -0.090 * baseEchoVx;
+            if (lvl.goldDeck && ec.hopCooldown <= 0 && Math.abs(ec.x - (lvl.goldDeck.x2 + 0.012)) < 0.015) {
+              ec.vy = -0.10; ec.onGround = false; ec.hopCooldown = 2.2;
+            }
+          } else if (eSup.girder && eSup.girder.id === 4) ec.vx = 0.088 * baseEchoVx;
+          else if (eSup.girder && eSup.girder.id === 2) ec.vx = -0.088 * baseEchoVx;
+          else if (eSup.girder && eSup.girder.id === 1) ec.vx = 0.092 * baseEchoVx;
+        } else {
+          ec.y = nextEY; ec.onGround = false;
+        }
+
+        if (!p.cloaked) {
+          const eCenterY = ec.y - 0.009;
+          const pCenterY = p.y - (p.stretchAmt > 0.5 ? 0.004 : 0.011);
+          if (Math.abs(p.x - ec.x) < 0.023 && Math.abs(pCenterY - eCenterY) < 0.019) {
+            ec.dissolving = true;
+            ec.dissolveTimer = ECHO_DISSOLVE_DURATION;
+            ec.vx *= 0.25;
+            ec.vy = -0.02;
+            echoListChanged = true;
+            showToast('✦ Echo gelöst', ec.x, ec.y - 0.018, '#eef7ff');
+            continue;
+          }
+        }
+
+        if (ec.y > 1.04 || ec.x < 0.01 || ec.x > 0.99) {
+          respawnEchoAtStart(ec);
+        }
+      }
+      if (echoListChanged) updateEchoCountBadge();
+
+      if (!p.won) {
+        if (Math.hypot(p.x - lvl.goal.x, p.y - lvl.goal.y) < 0.036) {
+          p.won = true;
+          statusBadge.textContent = `★ ${lvl.name} · Gipfel!`;
+        } else if (throwCharge.active) {
+          const zone = getChargeZone();
+          const label = zone === 'red' ? 'ROT · VIEL SPASS!' : (zone === 'yellow' ? 'GELB · Knapp…' : 'GRÜN · Wurf OK');
+          statusBadge.textContent = `⚡ ${label}`;
+        } else if (p.inMoon) statusBadge.textContent = '🌒 Faden im Mond!';
+        else if (p.threadClimbing && p.attachedToMoon) statusBadge.textContent = '🌒 Hoch zum Mond…';
+        else if (goldSpool && goldSpool.phase === 'boomerang') statusBadge.textContent = `↩ Bumerang · ${goldSpool.life.toFixed(1)}s`;
+        else if (p.attachedToSpool && goldSpool) statusBadge.textContent = `✦ Knäuel · ${goldSpool.life.toFixed(1)}s`;
+        else if (p.threadClimbing) statusBadge.textContent = 'Faden-Abkürzung';
+        else if (p.cloaked) statusBadge.textContent = `Tarnmodus · ${Math.ceil(p.cloakTimer)}s`;
+        else if (getActiveTowProp()) statusBadge.textContent = 'Zugfaden aktiv';
+        else if (p.pushingProp) statusBadge.textContent = 'Schiebt Block';
+        else if (p.jumpLockTimer > 0) statusBadge.textContent = `Sprungpause · ${Math.ceil(p.jumpLockTimer)}s`;
+        else if (currentLevel === 0) {
+          if (p.y < 0.34) statusBadge.textContent = 'L0 · Oben · Knäuel & Mond';
+          else if (p.y < 0.56) statusBadge.textContent = 'L0 · Mitte · Hoch-Seil';
+          else if (p.x > 0.44) statusBadge.textContent = 'L0 · Unten · Leitern & Wippe';
+          else statusBadge.textContent = 'L0 · 3×2 Map · Basis';
+        } else if (p.y < 0.25) statusBadge.textContent = `${lvl.name} · Gipfel`;
+        else if (p.y < 0.52) statusBadge.textContent = `${lvl.name} · Oben`;
+        else statusBadge.textContent = `${lvl.name} · Unten`;
+      }
+
+      if (!p.cloaked) {
+        p.trail.unshift({ x: p.x, y: p.y, wOff: p.weaveOffsetY });
+        if (p.trail.length > 10) p.trail.pop();
+      } else if (p.trail.length > 0) p.trail.pop();
+
+      const maxCamX = Math.max(0, worldW() - w);
+      const desiredX = p.x * worldW() - w * 0.35;
+      camX += (Math.max(0, Math.min(maxCamX, desiredX)) - camX) * Math.min(1, dt * 6);
+
+      const maxCamY = Math.max(0, worldH() - h);
+      const anchorRatio = p.y > 0.65 ? 0.68 : 0.50;
+      const desiredY = params.verticalScroll ? (p.y * worldH() - h * anchorRatio) : maxCamY;
+      camY += (Math.max(0, Math.min(maxCamY, desiredY)) - camY) * Math.min(1, dt * 6.5);
+    }
+
+    function drawPadMarker(sx, sy, active) {
+      const pulse = 1 + 0.14 * Math.sin(time * 4.0);
+      ctx.save();
+      ctx.fillStyle = active ? 'rgba(255, 209, 102, 0.34)' : 'rgba(111, 208, 255, 0.22)';
+      ctx.beginPath(); ctx.arc(sx, sy, 7.5 * pulse, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = active ? '#ffd166' : '#6fd0ff';
+      ctx.beginPath(); ctx.arc(sx, sy, 3.0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawMiniMap() {
+      const cols = 3, rows = 2;
+      const mapW = 46, mapH = 28;
+      const mx = w * 0.5 - mapW * 0.5;
+      const my = h - 118;
+
+      ctx.save();
+      ctx.globalAlpha = 0.65;
+      ctx.fillStyle = 'rgba(10, 14, 38, 0.55)';
+      ctx.strokeStyle = 'rgba(111, 208, 255, 0.28)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(mx - 2, my - 2, mapW + 4, mapH + 4, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.lineWidth = 0.7;
+      for (let c = 1; c < cols; c++) {
+        const lx = mx + (mapW / cols) * c;
+        ctx.beginPath(); ctx.moveTo(lx, my); ctx.lineTo(lx, my + mapH); ctx.stroke();
+      }
+      for (let r = 1; r < rows; r++) {
+        const ly = my + (mapH / rows) * r;
+        ctx.beginPath(); ctx.moveTo(mx, ly); ctx.lineTo(mx + mapW, ly); ctx.stroke();
+      }
+
+      const vx = mx + (camX / Math.max(1, worldW())) * mapW;
+      const vy = my + (camY / Math.max(1, worldH())) * mapH;
+      const vw = Math.min(mapW, (w / Math.max(1, worldW())) * mapW);
+      const vh = Math.min(mapH, (h / Math.max(1, worldH())) * mapH);
+      ctx.strokeStyle = 'rgba(111, 208, 255, 0.78)';
+      ctx.lineWidth = 1.1;
+      ctx.strokeRect(vx, vy, vw, vh);
+
+      if (lvl.moon) {
+        ctx.fillStyle = '#ffd166';
+        ctx.beginPath(); ctx.arc(mx + lvl.moon.x * mapW, my + lvl.moon.y * mapH, 1.6, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath(); ctx.arc(mx + lvl.goal.x * mapW, my + lvl.goal.y * mapH, 1.8, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#ff6f91';
+      ctx.beginPath(); ctx.arc(mx + p.x * mapW, my + p.y * mapH, 2.0, 0, Math.PI * 2); ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawVerticalEdgeIndicator() {
+      if (!params.verticalScroll) return;
+      const maxCamY = Math.max(0, worldH() - h);
+      if (maxCamY <= 1) return;
+
+      const py = toSY(p.y);
+      const pulse = 0.65 + 0.25 * Math.sin(time * 4.2);
+
+      const showTop = camY > 24;
+      const showBottom = (maxCamY - camY) > 24 && py < h * 0.72;
+
+      ctx.save();
+      ctx.font = '700 9.5px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+
+      if (showTop) {
+        const topY = 48;
+        ctx.globalAlpha = 0.68 * pulse;
+        ctx.fillStyle = 'rgba(10, 14, 38, 0.5)';
+        ctx.strokeStyle = 'rgba(111, 208, 255, 0.38)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(w * 0.5 - 36, topY - 8, 72, 16, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#6fd0ff';
+        ctx.fillText('▲ OBEN · 3×2', w * 0.5, topY + 2.5);
+      }
+
+      if (showBottom) {
+        const botY = h - 134;
+        ctx.globalAlpha = 0.64 * pulse;
+        ctx.fillStyle = 'rgba(10, 14, 38, 0.48)';
+        ctx.strokeStyle = 'rgba(255, 209, 102, 0.36)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(w * 0.5 - 36, botY - 8, 72, 16, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffd166';
+        ctx.fillText('▼ UNTEN · 3×2', w * 0.5, botY + 2.5);
+      }
+
+      ctx.restore();
+    }
+
+    function drawHints() {
+      if (!lvl.hints || !lvl.hints.length) return;
+      ctx.save();
+      ctx.font = '700 10px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      lvl.hints.forEach(ht => {
+        const sx = toSX(ht.x), sy = toSY(ht.y);
+        if (sx < -160 || sx > w + 160 || sy < -40 || sy > h + 40) return;
+        ctx.fillStyle = 'rgba(10, 14, 38, 0.58)';
+        ctx.strokeStyle = 'rgba(111, 208, 255, 0.28)';
+        ctx.lineWidth = 1;
+        const tw = ctx.measureText(ht.text).width + 14;
+        ctx.beginPath(); ctx.roundRect(sx - tw * 0.5, sy - 9, tw, 18, 9); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(238, 242, 255, 0.82)';
+        ctx.fillText(ht.text, sx, sy + 3.5);
+      });
+      ctx.restore();
+    }
+
+    function drawThrowPowerArc(px, py) {
+      if (!throwCharge.active) return;
+      const zone = getChargeZone();
+      const color = zone === 'red' ? '#ff4d6d' : (zone === 'yellow' ? '#ffd166' : '#4ade80');
+      const rollDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+      const isIdle = rollDir === 0 && Math.abs(p.vx) < 0.012;
+      const aimAngle = isIdle ? -Math.PI * 0.5 : (-Math.PI * 0.5 + rollDir * 0.52);
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(px, py, p.r + 12, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.strokeStyle = color; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(px, py, p.r + 12, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * throwCharge.power); ctx.stroke();
+
+      const reachPx = 22 + throwCharge.power * 52;
+      const tx = px + Math.cos(aimAngle) * reachPx;
+      const ty = py + Math.sin(aimAngle) * reachPx;
+      ctx.strokeStyle = color; ctx.setLineDash([4, 3]); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(tx, ty); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = color; ctx.beginPath(); ctx.arc(tx, ty, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawGoldSpool() {
+      if (!goldSpool || goldSpool.life <= 0) return;
+      const sx = toSX(goldSpool.x), sy = toSY(goldSpool.y);
+      const ratio = Math.max(0, goldSpool.life / goldSpool.maxLife);
+      const isBoomerang = goldSpool.phase === 'boomerang';
+      const mainColor = isBoomerang ? '#ff6f91' : '#ffd166';
+      const r = 10;
+
+      ctx.save();
+      const glow = ctx.createRadialGradient(sx, sy, 1, sx, sy, 26);
+      glow.addColorStop(0, isBoomerang ? 'rgba(255, 111, 145, 0.55)' : 'rgba(255, 226, 138, 0.55)');
+      glow.addColorStop(1, 'rgba(255, 209, 102, 0)');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(sx, sy, 26, 0, Math.PI * 2); ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 209, 102, 0.25)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(sx, sy, r + 5, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.strokeStyle = ratio < 0.28 ? '#ff4d6d' : mainColor; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(sx, sy, r + 5, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * ratio); ctx.stroke();
+
+      ctx.translate(sx, sy); ctx.rotate(goldSpool.rot);
+      ctx.fillStyle = '#2b1e08'; ctx.strokeStyle = mainColor; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 232, 165, 0.85)'; ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 0.85, r * 0.42, 0.4, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, r * 0.85, r * 0.42, -0.7, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawEchoes() {
+      echoes.forEach(ec => {
+        const spookWobble = ec.spookedTimer > 0 ? Math.sin(time * 16) * 1.5 : 0;
+        const ex = toSX(ec.x) + spookWobble;
+        const ey = toSY(ec.y) - 9;
+        const shimmer = 0.85 + 0.15 * Math.sin(time * 4.5 + ec.spawnX * 20);
+
+        let r = 9.5;
+        let alpha = 0.62 + 0.10 * Math.sin(time * 3.8 + ec.spawnX * 14);
+        let glowRadius = 24 * shimmer;
+        let glowCenter = 'rgba(235, 248, 255, 0.36)';
+        let glowMid = 'rgba(175, 224, 255, 0.14)';
+
+        if (ec.dissolving) {
+          const prog = 1 - Math.max(0, ec.dissolveTimer / ECHO_DISSOLVE_DURATION);
+          r = 9.5 * (1 + prog * 0.85);
+          alpha = Math.max(0, (1 - prog) * 0.88);
+          glowRadius = 24 + prog * 24;
+          glowCenter = `rgba(255, 255, 255, ${0.78 * alpha})`;
+          glowMid = `rgba(180, 235, 255, ${0.32 * alpha})`;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        const glow = ctx.createRadialGradient(ex, ey, 1, ex, ey, glowRadius);
+        glow.addColorStop(0, glowCenter);
+        glow.addColorStop(0.55, glowMid);
+        glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(ex, ey, glowRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.translate(ex, ey);
+        ctx.rotate(ec.rot);
+
+        ctx.fillStyle = ec.dissolving ? 'rgba(255, 255, 255, 0.92)' : 'rgba(232, 244, 255, 0.56)';
+        ctx.strokeStyle = ec.dissolving ? 'rgba(255, 255, 255, 0.95)' : 'rgba(225, 242, 255, 0.68)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(140, 195, 245, 0.55)';
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 0.82, r * 0.40, 0.45, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, r * 0.82, r * 0.40, -0.65, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.beginPath();
+        ctx.arc(r * 0.28, -r * 0.28, Math.max(1.5, r * 0.19), 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+
+        if (!ec.dissolving && ec.spookedTimer > 0) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(0.75, ec.spookedTimer * 1.1);
+          ctx.font = '700 11px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#dceeff';
+          ctx.fillText('✦?', ex, ey - 14);
+          ctx.restore();
+        }
+      });
+    }
+
+    function drawMoon(sx, sy, r, highlighted) {
+      const pulse = 1 + 0.08 * Math.sin(time * 3.0);
+      ctx.save();
+      const glow = ctx.createRadialGradient(sx, sy, r * 0.2, sx, sy, r * 2.5 * pulse);
+      glow.addColorStop(0, highlighted ? 'rgba(255, 232, 165, 0.55)' : 'rgba(255, 209, 102, 0.28)');
+      glow.addColorStop(0.55, 'rgba(111, 208, 255, 0.12)'); glow.addColorStop(1, 'rgba(5, 7, 20, 0)');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(sx, sy, r * 2.5 * pulse, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#ffe599'; ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#070b22'; ctx.beginPath(); ctx.arc(sx - r * 0.42, sy - r * 0.08, r * 0.88, 0, Math.PI * 2); ctx.fill();
+
+      ctx.strokeStyle = highlighted ? '#ffffff' : 'rgba(255, 209, 102, 0.75)';
+      ctx.lineWidth = highlighted ? 2 : 1.2;
+      ctx.beginPath(); ctx.arc(sx, sy, r, -Math.PI * 0.42, Math.PI * 0.42); ctx.stroke();
+      drawPadMarker(sx + r * 0.35, sy, highlighted);
+      ctx.restore();
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, w, h);
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, '#050714'); bg.addColorStop(0.6, '#0b1030'); bg.addColorStop(1, '#04050c');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+      if (params.verticalScroll) {
+        const horizonY = toSY(0.5);
+        if (horizonY > -20 && horizonY < h + 20) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(111, 208, 255, 0.14)';
+          ctx.setLineDash([6, 6]);
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(0, horizonY); ctx.lineTo(w, horizonY); ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      drawHints();
+
+      if (lvl.moon) {
+        drawMoon(toSX(lvl.moon.x), toSY(lvl.moon.y), lvl.moon.r, canUseMoon() || p.attachedToMoon || p.inMoon);
+      }
+
+      lvl.ladders.forEach(l => {
+        const lx = toSX(l.x), y1 = toSY(l.yTop) + p.r * 0.6, y2 = toSY(l.yBot) + p.r * 0.6;
+        ctx.strokeStyle = 'rgba(111, 208, 255, 0.45)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(lx - 9, y1); ctx.lineTo(lx - 9, y2); ctx.moveTo(lx + 9, y1); ctx.lineTo(lx + 9, y2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 111, 145, 0.55)';
+        for (let ry = y1 + 8; ry < y2; ry += 14) {
+          ctx.beginPath(); ctx.moveTo(lx - 9, ry); ctx.lineTo(lx + 9, ry); ctx.stroke();
+        }
+        drawPadMarker(lx, y1 - 4, false);
+      });
+
+      lvl.girders.forEach(g => {
+        const x1 = toSX(g.x1), x2 = toSX(g.x2), y1 = toSY(g.y1) + p.r * 0.65, y2 = toSY(g.y2) + p.r * 0.65;
+        ctx.save();
+        ctx.strokeStyle = '#ff6f91'; ctx.lineWidth = 5;
+        if (g.hole) {
+          const t1 = Math.max(0, Math.min(1, (g.hole.start - g.x1) / (g.x2 - g.x1)));
+          const t2 = Math.max(0, Math.min(1, (g.hole.end - g.x1) / (g.x2 - g.x1)));
+          const hx1 = x1 + (x2 - x1) * t1, hy1 = y1 + (y2 - y1) * t1;
+          const hx2 = x1 + (x2 - x1) * t2, hy2 = y1 + (y2 - y1) * t2;
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(hx1, hy1); ctx.moveTo(hx2, hy2); ctx.lineTo(x2, y2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255, 209, 102, 0.55)'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(hx1, hy1); ctx.lineTo(hx2, hy2); ctx.stroke(); ctx.setLineDash([]);
+        } else {
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(255, 111, 145, 0.35)'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(x1, y1 + 10); ctx.lineTo(x2, y2 + 10); ctx.stroke();
+        ctx.restore();
+
+        g.markers.forEach(mxNorm => {
+          const mx = toSX(mxNorm), my = toSY(girderYAt(g, mxNorm)) + p.r * 0.65 - 6;
+          drawPadMarker(mx, my, Math.abs(p.x - mxNorm) < 0.03 && Math.abs(p.y - girderYAt(g, mxNorm)) < 0.03);
+        });
+      });
+
+      if (lvl.seesaw) {
+        const baseGirder = lvl.girders.find(g => g.id === lvl.seesaw.girderId) || lvl.girders[0];
+        const swx = toSX(lvl.seesaw.x), swy = toSY(girderYAt(baseGirder, lvl.seesaw.x)) + p.r * 0.65 - 4;
+        const halfSpan = lvl.seesaw.halfW * worldW();
+        ctx.save();
+        ctx.translate(swx, swy); ctx.rotate(lvl.seesaw.angle);
+        ctx.fillStyle = '#1b2559'; ctx.strokeStyle = '#6fd0ff'; ctx.lineWidth = 2;
+        ctx.fillRect(-halfSpan, -4, halfSpan * 2, 8); ctx.strokeRect(-halfSpan, -4, halfSpan * 2, 8);
+        ctx.restore();
+      }
+
+      if (lvl.goldDeck) {
+        const gx1 = toSX(lvl.goldDeck.x1), gx2 = toSX(lvl.goldDeck.x2), gyTop = toSY(lvl.goldDeck.yTop) + p.r * 0.65;
+        ctx.fillStyle = 'rgba(255, 209, 102, 0.22)'; ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2.2;
+        ctx.fillRect(gx1, gyTop, gx2 - gx1, 8); ctx.strokeRect(gx1, gyTop, gx2 - gx1, 8);
+        lvl.goldDeck.markers.forEach(mxNorm => {
+          const mx = toSX(mxNorm);
+          const onDeck = p.x >= lvl.goldDeck.x1 && p.x <= lvl.goldDeck.x2 && Math.abs(p.y - lvl.goldDeck.yTop) < 0.018;
+          drawPadMarker(mx, gyTop - 6, onDeck);
+        });
+      }
+
+      const weaveGirder = lvl.girders.find(g => g.id === lvl.weaveGirderId) || lvl.girders[1];
+      lvl.weaveGates.forEach(g => {
+        const sx = toSX(g.x), baseSy = toSY(girderYAt(weaveGirder, g.x)) + p.r * 0.65, laneY = baseSy + g.dir * 12;
+        ctx.strokeStyle = g.passed ? 'rgba(255, 209, 102, 0.55)' : 'rgba(111, 208, 255, 0.35)';
+        ctx.setLineDash([3, 3]); ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(sx, baseSy); ctx.lineTo(sx, laneY); ctx.stroke(); ctx.setLineDash([]);
+        drawPadMarker(sx, laneY, g.passed);
+      });
+
+      pullProps.forEach(prop => {
+        const bx = toSX(prop.x), bw = prop.halfW * worldW() * 2, bh = prop.hNorm * worldH(), byTop = toSY(prop.y) + p.r * 0.65 - bh;
+        const isTowed = prop.id === p.towingId;
+        const isNear = !p.cloaked && Math.hypot(prop.x - p.x, (prop.y - prop.hNorm * 0.5) - (p.y - 0.009)) <= THREAD_GRAB_DIST;
+        ctx.save();
+        ctx.fillStyle = isTowed ? 'rgba(255, 209, 102, 0.26)' : 'rgba(111, 208, 255, 0.14)';
+        ctx.strokeStyle = isTowed ? '#ffd166' : (isNear ? '#6fd0ff' : 'rgba(111, 208, 255, 0.65)');
+        ctx.lineWidth = isTowed ? 2.4 : 1.8;
+        ctx.beginPath(); ctx.roundRect(bx - bw * 0.5, byTop, bw, bh, 4); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(bx - bw * 0.3, byTop + bh * 0.5); ctx.lineTo(bx + bw * 0.3, byTop + bh * 0.5); ctx.stroke();
+        ctx.restore();
+      });
+
+      if (lvl.swingAnchor) {
+        drawPadMarker(toSX(lvl.swingAnchor.x), toSY(lvl.swingAnchor.y), (p.swinging && !p.attachedToMoon && !p.attachedToSpool) || canUseAnchor());
+      }
+
+      drawGoldSpool();
+
+      const activeAnc = getAnchorPoint();
+      if ((p.swinging || p.threadClimbing) && activeAnc) {
+        ctx.save();
+        ctx.strokeStyle = activeAnc.isMoon ? '#ffe599' : (activeAnc.isSpool ? '#ffd166' : (p.threadClimbing ? '#6fd0ff' : '#ff6f91'));
+        ctx.lineWidth = p.threadClimbing ? 3.0 : 2.5;
+        ctx.beginPath(); ctx.moveTo(toSX(activeAnc.x), toSY(activeAnc.y)); ctx.lineTo(toSX(p.x), toSY(p.y) + p.weaveOffsetY); ctx.stroke();
+        ctx.restore();
+      }
+
+      const zx = toSX(lvl.goal.x), zy = toSY(lvl.goal.y), gPulse = 1 + 0.15 * Math.sin(time * 4.5);
+      const gGlow = ctx.createRadialGradient(zx, zy, 2, zx, zy, 28 * gPulse);
+      gGlow.addColorStop(0, 'rgba(255, 240, 200, 0.95)'); gGlow.addColorStop(0.5, 'rgba(255, 111, 145, 0.4)'); gGlow.addColorStop(1, 'rgba(5, 7, 20, 0)');
+      ctx.fillStyle = gGlow; ctx.beginPath(); ctx.arc(zx, zy, 28 * gPulse, 0, Math.PI * 2); ctx.fill();
+      drawPadMarker(zx, zy, p.won);
+
+      drawEchoes();
+
+      const px = toSX(p.x), py = toSY(p.y) + p.weaveOffsetY;
+      const towProp = getActiveTowProp();
+      if (towProp && !p.cloaked) {
+        const tx = toSX(towProp.x), ty = toSY(towProp.y) + p.r * 0.65 - (towProp.hNorm * worldH()) * 0.5;
+        const dist = Math.hypot(p.x - towProp.x, (p.y - 0.008) - (towProp.y - towProp.hNorm * 0.5));
+        const strain = Math.min(1, Math.max(0, (dist - THREAD_MIN_DIST) / (THREAD_MAX_LEN - THREAD_MIN_DIST)));
+        ctx.save(); ctx.strokeStyle = strain > 0.7 ? '#ff6f91' : '#ffd166'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(tx, ty); ctx.stroke(); ctx.restore();
+      }
+
+      if (p.snapTimer > 0) {
+        ctx.save(); ctx.globalAlpha = Math.min(1, p.snapTimer * 2.2);
+        ctx.font = '700 11px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#ff6f91'; ctx.fillText('FADEN GERISSEN!', toSX(p.snapX), toSY(p.snapY) - 8); ctx.restore();
+      }
+
+      if (p.fadeMsgTimer > 0) {
+        ctx.save(); ctx.globalAlpha = Math.min(1, p.fadeMsgTimer * 1.4);
+        ctx.font = '700 11px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = p.fadeMsgColor || '#ffd166';
+        ctx.fillText(p.fadeMsgText, toSX(p.fadeMsgX), toSY(p.fadeMsgY) - (0.95 - p.fadeMsgTimer) * 18); ctx.restore();
+      }
+
+      drawThrowPowerArc(px, py);
+
+      const lenMul = 1 + p.stretchAmt * (params.stretchMul - 1);
+      const radX = p.r * lenMul, radY = p.r * (1 - p.stretchAmt * 0.46);
+
+      for (let i = 0; i < p.trail.length; i++) {
+        const tr = p.trail[i], ratio = 1 - i / p.trail.length;
+        ctx.fillStyle = `rgba(255, 111, 145, ${ratio * 0.22})`;
+        ctx.beginPath(); ctx.arc(toSX(tr.x), toSY(tr.y) + (tr.wOff || 0), p.r * ratio * 0.65, 0, Math.PI * 2); ctx.fill();
+      }
+
+      if (p.cloaked) {
+        const ringPulse = 1 + 0.12 * Math.sin(time * 4.5);
+        ctx.save(); ctx.strokeStyle = 'rgba(207, 228, 255, 0.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.arc(px, py, (p.r + 8) * ringPulse, time * 0.7, time * 0.7 + Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]); ctx.restore();
+      } else {
+        const aura = ctx.createRadialGradient(px, py, p.r * 0.25, px, py, p.r * 3.1);
+        aura.addColorStop(0, p.inMoon ? 'rgba(255, 229, 153, 0.55)' : 'rgba(255, 111, 145, 0.45)');
+        aura.addColorStop(0.55, 'rgba(111, 208, 255, 0.16)'); aura.addColorStop(1, 'rgba(5, 7, 20, 0)');
+        ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(px, py, p.r * 3.1, 0, Math.PI * 2); ctx.fill();
+      }
+
+      ctx.save();
+      ctx.translate(px, py);
+      if (p.cloaked) ctx.globalAlpha = 0.14 + 0.04 * Math.sin(time * 5);
+      if (p.stretchAmt < 0.25) ctx.rotate(p.rot);
+
+      ctx.fillStyle = '#11143a';
+      ctx.strokeStyle = p.inMoon ? '#ffe599' : (p.cloaked ? '#cfe4ff' : (p.jumpLockTimer > 0 ? '#6fd0ff' : (p.stretchAmt > 0.35 ? '#ffd166' : '#ff6f91')));
+      ctx.lineWidth = p.cloaked ? 1.5 : 2.6;
+      ctx.beginPath(); ctx.ellipse(0, 0, radX, radY, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      ctx.strokeStyle = '#6fd0ff'; ctx.lineWidth = 1.9;
+      ctx.beginPath(); ctx.arc(0, 0, Math.min(radX, radY) * 0.62, 0.2, Math.PI * 1.45); ctx.stroke();
+
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, Math.max(3.5, radY * 0.25), 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      drawMiniMap();
+      drawVerticalEdgeIndicator();
+    }
+
+    const hold = (el, k) => {
+      const release = () => { input[k] = false; el.classList.remove('on'); };
+      el.addEventListener('pointerdown', e => { e.preventDefault(); if (p.cloaked) return; input[k] = true; el.classList.add('on'); });
+      ['pointerup', 'pointerleave', 'pointercancel', 'lostpointercapture'].forEach(ev => el.addEventListener(ev, release));
+    };
+
+    window.addEventListener('blur', () => {
+      input.left = input.right = input.climbUp = input.climbDown = input.stretch = false;
+      throwCharge.active = false; throwCharge.elapsed = 0; throwCharge.power = 0;
+      document.querySelectorAll('.btn.on').forEach(el => el.classList.remove('on'));
+    });
+
+    hold(document.getElementById('bLeft'), 'left');
+    hold(document.getElementById('bRight'), 'right');
+    hold(document.getElementById('bClimbUp'), 'climbUp');
+    hold(document.getElementById('bClimbDown'), 'climbDown');
+    hold(document.getElementById('bStretch'), 'stretch');
+    bJump.addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
+
+    bThread.addEventListener('pointerdown', e => { e.preventDefault(); beginThreadAction(); });
+    ['pointerup', 'pointerleave', 'pointercancel', 'lostpointercapture'].forEach(ev => {
+      bThread.addEventListener(ev, e => { if (throwCharge.active) { e.preventDefault(); releaseThreadAction(); } });
+    });
+
+    bCloak.addEventListener('pointerdown', e => { e.preventDefault(); activateCloak(); });
+    document.getElementById('btnReset').addEventListener('click', () => reset(true));
+    btnLevel.addEventListener('click', () => applyLevelConfig(currentLevel === 0 ? 2 : 0));
+
+    chkVertScroll.addEventListener('change', () => {
+      params.verticalScroll = chkVertScroll.checked;
+    });
+
+    document.getElementById('btnSpawnTestBarrel').addEventListener('click', () => {
+      spawnEcho(Math.min(0.92, p.x + 0.14), Math.max(0.12, p.y - 0.08), -0.09, true);
+      showToast('+ Echo', p.x + 0.06, p.y - 0.03, '#eef7ff');
+    });
+    document.getElementById('btnClearSpool').addEventListener('click', () => {
+      goldSpool = null;
+      releaseSpoolConnection('Knäuel gelöst');
+      syncActionUi();
+    });
+
+    const tuner = document.getElementById('tuner');
+    document.getElementById('btnTuner').addEventListener('click', e => {
+      tuner.classList.toggle('open');
+      e.currentTarget.classList.toggle('active');
+    });
+
+    const bindSlider = (id, outId, key, suffix = '', onChange = null) => {
+      const sl = document.getElementById(id), out = document.getElementById(outId);
+      sl.addEventListener('input', () => {
+        params[key] = sl.step === '1' ? parseInt(sl.value, 10) : parseFloat(sl.value);
+        out.textContent = sl.step === '1'
+          ? String(params[key]) + suffix
+          : params[key].toFixed(key === 'stretchMul' || key === 'jumpReach' || key === 'echoSpeedMul' || key === 'worldScreens' || key === 'worldHeightMul' ? 1 : 2) + suffix;
+        if (onChange) onChange();
+      });
+    };
+    bindSlider('slHeight', 'valHeight', 'worldHeightMul', '×');
+    bindSlider('slScreens', 'valScreens', 'worldScreens', '×');
+    bindSlider('slSpeed', 'valSpeed', 'maxSpeed');
+    bindSlider('slEchoSpeed', 'valEchoSpeed', 'echoSpeedMul', '×');
+    bindSlider('slMaxEchoes', 'valMaxEchoes', 'maxEchoes', '', enforceMaxEchoes);
+    bindSlider('slJump', 'valJump', 'jumpVel');
+    bindSlider('slReach', 'valReach', 'jumpReach', '×');
+    bindSlider('slStretch', 'valStretch', 'stretchMul', '×');
+
+    window.addEventListener('keydown', e => {
+      if (p.cloaked) return;
+      if (e.key === 'ArrowLeft' || e.key === 'a') input.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd') input.right = true;
+      if (e.key === 'ArrowUp' || e.key === 'w') input.climbUp = true;
+      if (e.key === 'ArrowDown' || e.key === 's') {
+        const nearLad = findNearbyLadder(p.x, p.y);
+        if (nearLad && p.y < nearLad.yBot - 0.003) input.climbDown = true;
+        else input.stretch = true;
+      }
+      if (e.key === 'x' || e.key === 'j') { e.preventDefault(); jump(); }
+      if (e.key === ' ') { e.preventDefault(); if (!throwCharge.active) beginThreadAction(); }
+    });
+    window.addEventListener('keyup', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'a') input.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd') input.right = false;
+      if (e.key === 'ArrowUp' || e.key === 'w') input.climbUp = false;
+      if (e.key === 'ArrowDown' || e.key === 's') { input.climbDown = false; input.stretch = false; }
+      if (e.key === ' ') { e.preventDefault(); releaseThreadAction(); }
+    });
+
+    window.addEventListener('resize', resize);
+    resize(); applyLevelConfig(0);
+
+    let prev = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - prev) / 1000);
+      prev = now;
+      update(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
