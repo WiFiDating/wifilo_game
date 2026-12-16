@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="WiFilo">
+<title>WiFilo</title>
+<g transform="translate(512 512) scale(0.66) translate(-512 -510)">
+<path d="M289.1,339.3 A300,300 0 0 1 512.0,240.0" fill="none" stroke="#fff" stroke-width="70" stroke-linecap="round"/>
+<path d="M512.0,240.0 A300,300 0 0 1 734.9,339.3" fill="none" stroke="#fff" stroke-width="70" stroke-linecap="round"/>
+<path d="M378.0,435.3 A170,170 0 0 1 512.0,370.0" fill="none" stroke="#fff" stroke-width="70" stroke-linecap="round"/>
+<path d="M512.0,370.0 A170,170 0 0 1 646.0,435.3" fill="none" stroke="#fff" stroke-width="70" stroke-linecap="round"/>
+<mask id="c-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><line x1="470" y1="716" x2="590" y2="596" stroke="#000" stroke-width="138" stroke-linecap="butt"/></mask>
+<path d="M824.0,450.0 L675.6,743.5 Q644.0,806.0 594.5,756.5 L428.0,590.0" fill="none" stroke="#fff" stroke-width="70" stroke-linecap="round" stroke-linejoin="round" mask="url(#c-cut)"/>
+<path d="M200.0,450.0 L348.4,743.5 Q380.0,806.0 429.5,756.5 L596.0,590.0" fill="none" stroke="#fff" stroke-width="70" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>
