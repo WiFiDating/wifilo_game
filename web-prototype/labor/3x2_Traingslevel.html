@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>WiFilo · L0 Training (3×2 Map)</title>
+  <title>WiFilo v1.0.0 · L0 Training (3×2 Map)</title>
+  <!-- WiFilo Reference Build: v1.0.0 -->
   <style>
     :root {
       --bg: #050714;
@@ -60,6 +61,16 @@
       display: none; flex-direction: column; gap: 8px; font-size: 12px;
     }
     .tuner.open { display: flex; }
+    .tuner-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      font-weight: 700; color: var(--cyan);
+    }
+    .version-tag {
+      padding: 2px 7px; border-radius: 999px;
+      background: rgba(74, 222, 128, 0.14); border: 1px solid rgba(74, 222, 128, 0.45);
+      color: var(--green); font-size: 10.5px; font-weight: 700;
+    }
     .tuner-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .tuner input[type="range"] { width: 126px; accent-color: var(--pink); }
     .tuner input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--cyan); cursor: pointer; }
@@ -119,6 +130,16 @@
       border-color: var(--gold); color: var(--gold);
       background: rgba(255, 209, 102, 0.28);
     }
+    .btn.stretch.rescue-ready {
+      border-color: var(--cyan); color: var(--cyan);
+      box-shadow: 0 0 10px rgba(111, 208, 255, 0.38);
+      background: rgba(111, 208, 255, 0.16);
+    }
+    .btn.stretch.rescuing {
+      border-color: var(--green); color: var(--green);
+      box-shadow: 0 0 14px rgba(74, 222, 128, 0.52);
+      background: rgba(74, 222, 128, 0.26);
+    }
     .btn.thread {
       border-color: rgba(111, 208, 255, 0.48); color: var(--cyan);
       background: rgba(12, 24, 58, 0.20);
@@ -166,7 +187,7 @@
 
   <div class="top-bar">
     <div class="top-group">
-      <button class="pill" id="btnTuner">⚙ Werte</button>
+      <button class="pill" id="btnTuner">⚙ Werte · v1.0.0</button>
       <button class="pill lvl" id="btnLevel">L0 → L2</button>
     </div>
     <div class="top-group">
@@ -177,6 +198,10 @@
   </div>
 
   <div class="tuner" id="tuner">
+    <div class="tuner-header">
+      <span>WiFilo Menü &amp; Werte</span>
+      <span class="version-tag" id="menuVersionBadge">v1.0.0</span>
+    </div>
     <div class="tuner-row">
       <span>3×2 Vertikal-Scroll (camY)</span>
       <input id="chkVertScroll" type="checkbox" checked>
@@ -226,7 +251,7 @@
       <button class="tuner-btn" id="btnClearSpool">Knäuel lösen</button>
     </div>
     <div style="color:rgba(238,242,255,0.74); line-height:1.35;">
-      <b>3×2 Trainings-Map:</b> Unten (3 Screens): Rollen, Langmachen, Wippe &amp; Blöcke · Oben (3 Screens): Echos, Tarnen, Knäuel (Bumerang) &amp; Mond.
+      <b>Version v1.0.0 · 3×2 Trainings-Map:</b> Im Fall schnell <b>LANG</b> tippen &amp; halten = schwebt im Bogen über den Fall-Startpunkt hinaus (3×/Level).
     </div>
   </div>
 
@@ -234,7 +259,7 @@
     <div class="thumb-cluster left">
       <div class="thumb-row">
         <button class="btn" id="bJump">SPRUNG</button>
-        <button class="btn stretch" id="bStretch">LANG</button>
+        <button class="btn stretch" id="bStretch">LANG (3)</button>
       </div>
       <div class="thumb-row">
         <button class="btn thread" id="bThread">FADEN</button>
@@ -259,6 +284,7 @@
 
   <script>
   (() => {
+    const APP_VERSION = 'v1.0.0';
     const canvas = document.getElementById('c');
     const ctx = canvas.getContext('2d');
     const statusBadge = document.getElementById('statusBadge');
@@ -266,10 +292,16 @@
     const btnLevel = document.getElementById('btnLevel');
     const chkVertScroll = document.getElementById('chkVertScroll');
     const bJump = document.getElementById('bJump');
+    const bStretch = document.getElementById('bStretch');
     const bThread = document.getElementById('bThread');
     const bCloak = document.getElementById('bCloak');
 
     const MAX_CLOAKS_PER_LEVEL = 3;
+    const MAX_FALL_RESCUES_PER_LEVEL = 3;
+    const FALL_RESCUE_TAP_WINDOW = 0.42;
+    const FALL_ACCEL_DELAY = 2.0;
+    const FALL_GRAVITY_EARLY = 0.22;
+    const FALL_GRAVITY_LATE = 1.18;
     const CLOAK_DURATION = 10.0;
     const JUMP_LOCK_AFTER_CLOAK = 10.0;
     const THREAD_GRAB_DIST = 0.085;
@@ -302,12 +334,16 @@
     const p = {
       x: 0.04, y: 0.88, vx: 0, vy: 0,
       r: 14, rot: 0, onGround: true,
+      fallTime: 0,
+      fallStartDir: 0,
       climbing: false,
       threadClimbing: false,
       attachedToMoon: false,
       attachedToSpool: false,
       inMoon: false,
       stretching: false, stretchAmt: 0,
+      squashAmt: 0,
+      landingPulse: 0,
       swinging: false, swingAng: 0, swingVel: 0,
       towingId: null,
       pushingProp: false,
@@ -317,6 +353,18 @@
       cloaked: false, cloakTimer: 0,
       cloaksLeft: MAX_CLOAKS_PER_LEVEL,
       jumpLockTimer: 0,
+      fallRescuesLeft: MAX_FALL_RESCUES_PER_LEVEL,
+      fallSaveX: 0.04,
+      fallSaveY: 0.88,
+      fallRescueX: 0.04,
+      fallRescueY: 0.88,
+      fallRescueStartX: 0.04,
+      fallRescueStartY: 0.88,
+      fallRescueTotalDist: 0.001,
+      fallRescueArcDirX: 0,
+      fallRescueActive: false,
+      fallTapTimer: 0,
+      fallTapCount: 0,
       trail: [], won: false
     };
 
@@ -428,6 +476,13 @@
     let echoSpawnTimer = 0;
     const input = { left: false, right: false, climbUp: false, climbDown: false, stretch: false };
 
+    function getCurrentRunDir() {
+      const heldDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+      if (heldDir !== 0) return heldDir;
+      if (Math.abs(p.vx) > 0.004) return Math.sign(p.vx);
+      return 0;
+    }
+
     function showToast(text, nx, ny, color = '#ffd166') {
       p.fadeMsgText = text;
       p.fadeMsgX = nx;
@@ -455,6 +510,246 @@
       }
       updateEchoCountBadge();
     }
+
+    function girderYAt(g, nx, ignoreSeesaw = false) {
+      const t = Math.max(0, Math.min(1, (nx - g.x1) / Math.max(0.001, g.x2 - g.x1)));
+      let y = g.y1 + (g.y2 - g.y1) * t;
+      if (!ignoreSeesaw && lvl.seesaw && g.id === lvl.seesaw.girderId && Math.abs(nx - lvl.seesaw.x) <= lvl.seesaw.halfW) {
+        const rel = (nx - lvl.seesaw.x) / lvl.seesaw.halfW;
+        y += rel * lvl.seesaw.angle * 0.03 - 0.009;
+      }
+      return y;
+    }
+
+    function isOverGirderHole(g, nx, isProp = false) {
+      if (!g.hole) return false;
+      const pad = isProp ? 0.003 : 0.009;
+      return nx > g.hole.start + pad && nx < g.hole.end - pad;
+    }
+
+    const EchoMechanics = {
+      create(x, y, vx) {
+        const dir = vx < 0 ? -1 : 1;
+        const speed = Math.max(0.055, Math.abs(vx) * ECHO_SPEED_SCALE);
+        return {
+          x, y,
+          spawnX: x, spawnY: y,
+          spawnVx: dir * speed,
+          vx: dir * speed, vy: 0, rot: 0,
+          onGround: false,
+          spookedTimer: 0, spookedOnce: false,
+          dissolving: false, dissolveTimer: 0,
+          stuckTimer: 0, lastX: x, lastY: y
+        };
+      },
+
+      spawn(customX = null, customY = null, customVx = null, bypassCap = false) {
+        const activeCount = echoes.filter(ec => !ec.dissolving).length;
+        if (!bypassCap && activeCount >= params.maxEchoes) return;
+        const sp = lvl.spawner;
+        echoes.push(this.create(
+          customX ?? sp.x,
+          customY ?? sp.y,
+          customVx ?? sp.vx
+        ));
+        updateEchoCountBadge();
+      },
+
+      respawnAtStart(ec) {
+        ec.x = ec.spawnX;
+        ec.y = ec.spawnY;
+        ec.vx = ec.spawnVx;
+        ec.vy = 0;
+        ec.rot = 0;
+        ec.onGround = false;
+        ec.spookedTimer = 0;
+        ec.spookedOnce = false;
+        ec.dissolving = false;
+        ec.dissolveTimer = 0;
+        ec.stuckTimer = 0;
+        ec.lastX = ec.spawnX;
+        ec.lastY = ec.spawnY;
+      },
+
+      seedInitial() {
+        echoes.length = 0;
+        const list = lvl.initialEchoes && lvl.initialEchoes.length
+          ? lvl.initialEchoes.slice(0, INITIAL_ECHO_COUNT)
+          : [];
+        const count = Math.min(INITIAL_ECHO_COUNT, params.maxEchoes);
+        for (let i = 0; i < count; i++) {
+          const item = list[i] || {
+            x: Math.max(0.15, Math.min(0.92, lvl.spawner.x - i * 0.14)),
+            y: lvl.spawner.y,
+            vx: lvl.spawner.vx
+          };
+          echoes.push(this.create(item.x, item.y, item.vx));
+        }
+        updateEchoCountBadge();
+      },
+
+      findFixedSupport(nx, curY, vy, reachMargin = 0.026) {
+        if (vy < -0.02) return null;
+        let best = null;
+        let bestDist = reachMargin;
+        for (const g of lvl.girders) {
+          if (nx >= g.x1 - 0.004 && nx <= g.x2 + 0.004) {
+            if (isOverGirderHole(g, nx, false)) continue;
+            const gy = girderYAt(g, nx, true);
+            const diff = gy - curY;
+            if (diff >= -0.016 && diff <= bestDist) {
+              bestDist = diff;
+              best = { girder: g, y: gy };
+            }
+          }
+        }
+        return best;
+      },
+
+      hasSafePathOnGirder(g, targetX, curY) {
+        if (!g) return false;
+        const minSafe = g.x1 + 0.014;
+        const maxSafe = g.x2 - 0.014;
+        if (targetX < minSafe || targetX > maxSafe) return false;
+        if (g.hole) {
+          const nearHole = targetX > g.hole.start - 0.012 && targetX < g.hole.end + 0.012;
+          if (nearHole) return false;
+        }
+        const targetY = girderYAt(g, targetX, true);
+        if (Math.abs(targetY - curY) > 0.045) return false;
+        return true;
+      },
+
+      findAlternativeRoute(ec, curGirder) {
+        for (const l of lvl.ladders) {
+          if (Math.abs(ec.x - l.x) < 0.045 && ec.y >= l.yTop - 0.03 && ec.y <= l.yBot + 0.03) {
+            const targetY = ec.y > (l.yTop + l.yBot) * 0.5 ? l.yTop : l.yBot;
+            for (const g of lvl.girders) {
+              if (curGirder && g.id === curGirder.id) continue;
+              if (l.x >= g.x1 + 0.015 && l.x <= g.x2 - 0.015 && Math.abs(girderYAt(g, l.x, true) - targetY) < 0.04) {
+                return { x: l.x, y: girderYAt(g, l.x, true), girder: g };
+              }
+            }
+          }
+        }
+        return null;
+      },
+
+      updateAll(dt) {
+        echoSpawnTimer -= dt;
+        const activeEchoCount = echoes.filter(ec => !ec.dissolving).length;
+        if (echoSpawnTimer <= 0 && activeEchoCount < params.maxEchoes) {
+          this.spawn();
+          echoSpawnTimer = lvl.spawner.interval;
+        }
+
+        let echoListChanged = false;
+
+        for (let i = echoes.length - 1; i >= 0; i--) {
+          const ec = echoes[i];
+          if (ec.dissolving) {
+            ec.dissolveTimer -= dt;
+            ec.rot += dt * 5.5;
+            if (ec.dissolveTimer <= 0) {
+              echoes.splice(i, 1);
+              echoListChanged = true;
+            }
+            continue;
+          }
+
+          ec.spookedTimer = Math.max(0, ec.spookedTimer - dt);
+          if (p.cloaked && !p.fallRescueActive && !ec.spookedOnce && Math.abs(ec.x - p.x) < 0.065 && Math.abs(ec.y - p.y) < 0.045) {
+            ec.spookedOnce = true;
+            ec.spookedTimer = 1.1;
+          }
+
+          const spookFactor = ec.spookedTimer > 0.5 ? 0.65 : (ec.spookedTimer > 0 ? 0.85 : 1.0);
+          const speedScale = params.echoSpeedMul * spookFactor;
+          const curSup = this.findFixedSupport(ec.x, ec.y, ec.vy, 0.032);
+          const curGirder = curSup ? curSup.girder : null;
+
+          let dir = ec.vx < 0 ? -1 : 1;
+          const baseSpeed = Math.max(0.055, Math.abs(ec.spawnVx || -0.075));
+          const stepX = dir * baseSpeed * speedScale * dt;
+          const lookAheadX = ec.x + stepX + dir * 0.016;
+
+          if (ec.onGround && curGirder && !this.hasSafePathOnGirder(curGirder, lookAheadX, ec.y)) {
+            const altRoute = this.findAlternativeRoute(ec, curGirder);
+            if (altRoute) {
+              ec.x = altRoute.x;
+              ec.y = altRoute.y;
+              ec.vy = 0;
+              dir = (altRoute.girder.x2 - altRoute.x) > (altRoute.x - altRoute.girder.x1) ? 1 : -1;
+            } else {
+              dir *= -1;
+            }
+          }
+
+          ec.vx = dir * baseSpeed;
+          const nextX = Math.max(0.025, Math.min(0.975, ec.x + ec.vx * speedScale * dt));
+          if (nextX <= 0.026 || nextX >= 0.974) {
+            ec.vx = -ec.vx;
+          }
+          ec.x = Math.max(0.025, Math.min(0.975, ec.x + ec.vx * speedScale * dt));
+          ec.rot += (ec.vx * speedScale * worldW() * dt) / 10;
+
+          if (ec.onGround && curGirder && !isOverGirderHole(curGirder, ec.x, false)) {
+            const targetFloorY = girderYAt(curGirder, ec.x, true);
+            if (Math.abs(targetFloorY - ec.y) <= 0.035) {
+              ec.y += (targetFloorY - ec.y) * Math.min(1, dt * 24);
+              ec.vy = 0;
+            } else {
+              ec.onGround = false;
+            }
+          } else {
+            ec.vy += 0.55 * dt;
+            const nextY = ec.y + ec.vy * dt;
+            const eSup = this.findFixedSupport(ec.x, nextY, ec.vy, 0.024);
+            if (eSup) {
+              ec.y = eSup.y;
+              ec.vy = 0;
+              ec.onGround = true;
+            } else {
+              ec.y = nextY;
+              ec.onGround = false;
+            }
+          }
+
+          const movedDist = Math.hypot(ec.x - ec.lastX, ec.y - ec.lastY);
+          if (movedDist < 0.0004) {
+            ec.stuckTimer += dt;
+            if (ec.stuckTimer > 0.75) {
+              ec.vx = -ec.vx;
+              ec.stuckTimer = 0;
+            }
+          } else {
+            ec.stuckTimer = 0;
+            ec.lastX = ec.x;
+            ec.lastY = ec.y;
+          }
+
+          if (!p.cloaked && !p.fallRescueActive) {
+            const eCenterY = ec.y - 0.009;
+            const pCenterY = p.y - (p.stretchAmt > 0.5 ? 0.004 : 0.011);
+            if (Math.abs(p.x - ec.x) < 0.023 && Math.abs(pCenterY - eCenterY) < 0.019) {
+              ec.dissolving = true;
+              ec.dissolveTimer = ECHO_DISSOLVE_DURATION;
+              ec.vx *= 0.25;
+              ec.vy = -0.02;
+              echoListChanged = true;
+              showToast('✦ Echo gelöst', ec.x, ec.y - 0.018, '#eef7ff');
+              continue;
+            }
+          }
+
+          if (ec.y > 1.04) {
+            this.respawnAtStart(ec);
+          }
+        }
+
+        if (echoListChanged) updateEchoCountBadge();
+      }
+    };
 
     function applyLevelConfig(levelNum) {
       currentLevel = levelNum;
@@ -500,22 +795,6 @@
     function worldH() { return params.verticalScroll ? h * params.worldHeightMul : h; }
     function toSX(nx) { return nx * worldW() - camX; }
     function toSY(ny) { return ny * worldH() - camY; }
-
-    function girderYAt(g, nx) {
-      const t = Math.max(0, Math.min(1, (nx - g.x1) / Math.max(0.001, g.x2 - g.x1)));
-      let y = g.y1 + (g.y2 - g.y1) * t;
-      if (lvl.seesaw && g.id === lvl.seesaw.girderId && Math.abs(nx - lvl.seesaw.x) <= lvl.seesaw.halfW) {
-        const rel = (nx - lvl.seesaw.x) / lvl.seesaw.halfW;
-        y += rel * lvl.seesaw.angle * 0.03 - 0.009;
-      }
-      return y;
-    }
-
-    function isOverGirderHole(g, nx, isProp = false) {
-      if (!g.hole) return false;
-      const pad = isProp ? 0.003 : 0.009;
-      return nx > g.hole.start + pad && nx < g.hole.end - pad;
-    }
 
     function findSupportingSurface(nx, curY, vy, reachMargin = 0.022, isProp = false) {
       if (vy < -0.015) return null;
@@ -601,7 +880,7 @@
       if (!goldSpool || goldSpool.life <= 0) return;
       goldSpool.phase = 'anchored'; goldSpool.vx = 0; goldSpool.vy = 0;
       p.swinging = true; p.threadClimbing = true; p.attachedToSpool = true; p.attachedToMoon = false;
-      p.climbing = false; p.onGround = false;
+      p.climbing = false; p.onGround = false; p.fallRescueActive = false;
       p.swingAng = Math.atan2(p.x - goldSpool.x, Math.max(0.025, p.y - goldSpool.y));
       p.swingVel = (goldSpool.rollDir || 0) * 1.15;
     }
@@ -662,63 +941,66 @@
       return null;
     }
 
-    function makeEcho(x, y, vx) {
-      return {
-        x, y,
-        spawnX: x, spawnY: y, spawnVx: vx * ECHO_SPEED_SCALE,
-        vx: vx * ECHO_SPEED_SCALE, vy: 0, rot: 0,
-        onGround: false, hopCooldown: 0.4,
-        spookedTimer: 0, spookedOnce: false,
-        dissolving: false, dissolveTimer: 0
-      };
-    }
-
-    function spawnEcho(customX = null, customY = null, customVx = null, bypassCap = false) {
-      const activeCount = echoes.filter(ec => !ec.dissolving).length;
-      if (!bypassCap && activeCount >= params.maxEchoes) return;
-      const sp = lvl.spawner;
-      const sx = customX ?? sp.x;
-      const sy = customY ?? sp.y;
-      const svx = customVx ?? sp.vx;
-      echoes.push(makeEcho(sx, sy, svx));
-      updateEchoCountBadge();
-    }
-
-    function respawnEchoAtStart(ec) {
-      ec.x = ec.spawnX;
-      ec.y = ec.spawnY;
-      ec.vx = ec.spawnVx;
-      ec.vy = 0;
-      ec.rot = 0;
-      ec.onGround = false;
-      ec.hopCooldown = 0.4;
-      ec.spookedTimer = 0;
-      ec.spookedOnce = false;
-      ec.dissolving = false;
-      ec.dissolveTimer = 0;
-    }
-
-    function seedInitialEchoes() {
-      echoes.length = 0;
-      const list = lvl.initialEchoes && lvl.initialEchoes.length
-        ? lvl.initialEchoes.slice(0, INITIAL_ECHO_COUNT)
-        : [];
-      const count = Math.min(INITIAL_ECHO_COUNT, params.maxEchoes);
-      for (let i = 0; i < count; i++) {
-        const item = list[i] || {
-          x: Math.max(0.15, Math.min(0.92, lvl.spawner.x - i * 0.14)),
-          y: lvl.spawner.y,
-          vx: lvl.spawner.vx
-        };
-        echoes.push(makeEcho(item.x, item.y, item.vx));
-      }
-      updateEchoCountBadge();
-    }
-
     function getChargeZone() {
       if (throwCharge.power <= 0.52) return 'green';
       if (throwCharge.power <= 0.78) return 'yellow';
       return 'red';
+    }
+
+    function isFallingForRescue() {
+      return !p.cloaked && !p.won && !p.onGround && !p.climbing && !p.swinging && !p.threadClimbing && p.vy > 0.015;
+    }
+
+    function handleStretchPress() {
+      if (p.cloaked) return;
+      input.stretch = true;
+      bStretch.classList.add('on');
+
+      if (!p.fallRescueActive && isFallingForRescue() && p.fallRescuesLeft > 0) {
+        p.fallTapCount += 1;
+        p.fallTapTimer = FALL_RESCUE_TAP_WINDOW;
+        p.fallRescueActive = true;
+        p.fallRescuesLeft -= 1;
+
+        p.fallRescueX = p.x;
+        p.fallRescueY = p.y;
+        p.fallRescueStartX = p.x;
+        p.fallRescueStartY = p.y;
+        p.fallRescueTotalDist = Math.max(0.001, Math.hypot(p.fallSaveX - p.x, p.fallSaveY - p.y));
+
+        const runDir = p.fallStartDir !== 0 ? p.fallStartDir : getCurrentRunDir();
+        p.fallRescueArcDirX = runDir;
+
+        p.towingId = null;
+        p.pushingProp = false;
+        p.climbing = false;
+        p.swinging = false;
+        p.threadClimbing = false;
+        p.attachedToMoon = false;
+        p.attachedToSpool = false;
+        p.inMoon = false;
+        p.onGround = false;
+        p.vx = 0;
+        p.vy = 0;
+        p.fallTime = 0;
+        p.squashAmt = 0;
+        p.weaveOffsetY = 0;
+        showToast(`✦ Fall-Rettung (${p.fallRescuesLeft} übrig)`, p.x, p.y - 0.022, '#4ade80');
+      }
+      syncActionUi();
+    }
+
+    function handleStretchRelease() {
+      input.stretch = false;
+      bStretch.classList.remove('on');
+      if (p.fallRescueActive) {
+        p.fallRescueActive = false;
+        p.onGround = false;
+        p.vy = 0.02;
+        p.fallTime = 0.4;
+        showToast('Schwebe gelöst', p.x, p.y - 0.018, '#ffd166');
+      }
+      syncActionUi();
     }
 
     function syncActionUi() {
@@ -730,6 +1012,16 @@
       } else {
         bCloak.textContent = `TARNEN (${p.cloaksLeft})`;
         bCloak.classList.remove('active'); bCloak.disabled = p.cloaksLeft <= 0 || p.won;
+      }
+
+      bStretch.classList.toggle('rescue-ready', !p.fallRescueActive && isFallingForRescue() && p.fallRescuesLeft > 0);
+      bStretch.classList.toggle('rescuing', p.fallRescueActive);
+      if (p.fallRescueActive) {
+        bStretch.textContent = `SCHWEBE (${p.fallRescuesLeft})`;
+      } else if (isFallingForRescue() && p.fallRescuesLeft > 0) {
+        bStretch.textContent = `RETTEN (${p.fallRescuesLeft})`;
+      } else {
+        bStretch.textContent = `LANG (${p.fallRescuesLeft})`;
       }
 
       if (p.jumpLockTimer > 0) {
@@ -764,31 +1056,39 @@
       throwCharge.active = false; throwCharge.elapsed = 0; throwCharge.power = 0;
       p.towingId = null; p.pushingProp = false; p.threadClimbing = false;
       p.attachedToMoon = false; p.attachedToSpool = false; p.inMoon = false;
+      p.fallRescueActive = false;
       p.cloaksLeft -= 1; p.cloaked = true; p.cloakTimer = CLOAK_DURATION;
-      p.vx = 0; p.vy = 0; p.swinging = false; p.swingVel = 0; p.stretching = false;
+      p.vx = 0; p.vy = 0; p.fallTime = 0; p.swinging = false; p.swingVel = 0; p.stretching = false;
+      p.squashAmt = 0.25;
       echoes.forEach(ec => { ec.spookedOnce = false; });
+      showToast('✦ Tarnung aktiv', p.x, p.y - 0.025, '#dceaff');
       syncActionUi();
     }
 
     function jump() {
-      if (p.cloaked || p.jumpLockTimer > 0 || p.swinging || p.threadClimbing || getActiveTowProp() || p.pushingProp) return;
-      if (p.climbing) { p.climbing = false; p.vy = -params.jumpVel * 0.85; return; }
+      if (p.cloaked || p.fallRescueActive || p.jumpLockTimer > 0 || p.swinging || p.threadClimbing || getActiveTowProp() || p.pushingProp) return;
+      if (p.climbing) { p.climbing = false; p.vy = -params.jumpVel * 0.85; p.fallTime = 0; p.squashAmt = -0.22; return; }
       if (!p.onGround) return;
       const onSeesaw = lvl.seesaw && p.y > 0.80 && Math.abs(p.x - lvl.seesaw.x) <= lvl.seesaw.halfW;
       p.vy = -params.jumpVel * (onSeesaw ? 1.12 : 1.0);
+      p.fallTime = 0;
+      p.fallStartDir = getCurrentRunDir();
       if (input.right) p.vx = Math.max(p.vx, params.maxSpeed * params.jumpReach);
       if (input.left)  p.vx = Math.min(p.vx, -params.maxSpeed * params.jumpReach);
       p.onGround = false;
+      p.squashAmt = -0.28;
     }
 
     function beginThreadAction() {
-      if (p.cloaked) return;
+      if (p.cloaked || p.fallRescueActive) return;
       if (getActiveTowProp()) { p.towingId = null; syncActionUi(); return; }
       if (p.swinging || p.threadClimbing || p.attachedToMoon || p.attachedToSpool) {
         const launchBoost = p.inMoon ? 0.65 : (p.attachedToSpool ? 1.05 : 1.12);
         p.swinging = false; p.threadClimbing = false; p.attachedToMoon = false; p.attachedToSpool = false; p.inMoon = false;
         p.vx = Math.sign(p.vx || -1) * (params.maxSpeed * params.jumpReach * launchBoost);
         p.vy = -params.jumpVel * 0.78;
+        p.fallTime = 0;
+        p.squashAmt = -0.20;
         syncActionUi(); return;
       }
       if (canUseGoldSpool() && goldSpool && goldSpool.phase === 'anchored') {
@@ -796,7 +1096,7 @@
       }
       if (canUseMoon() && Math.hypot(p.x - lvl.moon.x, p.y - lvl.moon.y) <= THREAD_CLIMB_MAX_LEN) {
         p.swinging = true; p.threadClimbing = true; p.attachedToMoon = true; p.attachedToSpool = false;
-        p.climbing = false; p.onGround = false;
+        p.climbing = false; p.onGround = false; p.fallRescueActive = false; p.fallTime = 0;
         p.swingAng = Math.atan2(p.x - lvl.moon.x, Math.max(0.03, p.y - lvl.moon.y));
         p.swingVel = -1.2; syncActionUi(); return;
       }
@@ -807,7 +1107,7 @@
       }
       if (canUseAnchor()) {
         p.swinging = true; p.threadClimbing = true; p.attachedToMoon = false; p.attachedToSpool = false;
-        p.climbing = false; p.onGround = false;
+        p.climbing = false; p.onGround = false; p.fallRescueActive = false; p.fallTime = 0;
         p.swingAng = Math.atan2(p.x - lvl.swingAnchor.x, Math.max(0.04, p.y - lvl.swingAnchor.y));
         p.swingVel = -1.75; syncActionUi(); return;
       }
@@ -819,18 +1119,32 @@
       if (!throwCharge.active) return;
       const finalPower = throwCharge.power;
       throwCharge.active = false; throwCharge.elapsed = 0; throwCharge.power = 0;
-      if (!p.cloaked) throwGoldSpoolWithPower(finalPower);
+      if (!p.cloaked && !p.fallRescueActive) throwGoldSpoolWithPower(finalPower);
       syncActionUi();
     }
 
     function reset(fullReset = true) {
       p.x = lvl.start.x; p.y = lvl.start.y; p.vx = 0; p.vy = 0;
+      p.fallTime = 0;
+      p.fallStartDir = 0;
       p.rot = 0; p.onGround = true; p.climbing = false;
       p.threadClimbing = false; p.attachedToMoon = false; p.attachedToSpool = false; p.inMoon = false;
-      p.stretching = false; p.stretchAmt = 0; p.swinging = false;
+      p.stretching = false; p.stretchAmt = 0; p.squashAmt = 0; p.landingPulse = 0; p.swinging = false;
       p.towingId = null; p.pushingProp = false; p.snapTimer = 0; p.fadeMsgTimer = 0;
       p.weaveOffsetY = 0; p.cloaked = false; p.cloakTimer = 0;
       p.cloaksLeft = MAX_CLOAKS_PER_LEVEL; p.jumpLockTimer = 0;
+      p.fallRescuesLeft = MAX_FALL_RESCUES_PER_LEVEL;
+      p.fallSaveX = lvl.start.x;
+      p.fallSaveY = lvl.start.y;
+      p.fallRescueX = lvl.start.x;
+      p.fallRescueY = lvl.start.y;
+      p.fallRescueStartX = lvl.start.x;
+      p.fallRescueStartY = lvl.start.y;
+      p.fallRescueTotalDist = 0.001;
+      p.fallRescueArcDirX = 0;
+      p.fallRescueActive = false;
+      p.fallTapTimer = 0;
+      p.fallTapCount = 0;
       p.trail = []; p.won = false;
       throwCharge.active = false; throwCharge.elapsed = 0; throwCharge.power = 0;
       goldSpool = null;
@@ -838,7 +1152,7 @@
       if (lvl.seesaw) { lvl.seesaw.angle = 0; lvl.seesaw.targetAngle = 0; }
       lvl.weaveGates.forEach(g => { g.passed = false; });
       if (fullReset) {
-        seedInitialEchoes();
+        EchoMechanics.seedInitial();
       } else {
         enforceMaxEchoes();
       }
@@ -853,7 +1167,7 @@
       const deathX = Math.max(0.04, Math.min(0.96, p.x));
       const deathY = Math.max(0.12, Math.min(0.88, p.y - 0.04));
       const deathVx = (Math.abs(p.vx) > 0.02 ? Math.sign(p.vx) : -1) * 0.075;
-      spawnEcho(deathX, deathY, deathVx);
+      EchoMechanics.spawn(deathX, deathY, deathVx);
       reset(false);
       showToast('✦ Echo geboren', deathX, deathY + 0.02, '#eef7ff');
     }
@@ -910,10 +1224,13 @@
 
     function updatePullProps(dt) {
       p.pushingProp = false;
-      const towProp = getActiveTowProp();
+      if (p.fallRescueActive) {
+        p.towingId = null;
+      }
+      const towProp = p.fallRescueActive ? null : getActiveTowProp();
       const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
 
-      if (!p.cloaked) {
+      if (!p.cloaked && !p.fallRescueActive) {
         for (const prop of pullProps) {
           const sameBand = Math.abs(prop.y - p.y) < 0.026;
           const dx = prop.x - p.x;
@@ -931,7 +1248,7 @@
         }
       }
 
-      if (towProp && !p.cloaked) {
+      if (towProp && !p.cloaked && !p.fallRescueActive) {
         const dx = p.x - towProp.x;
         const dy = (p.y - 0.008) - (towProp.y - towProp.hNorm * 0.5);
         const dist = Math.hypot(dx, dy);
@@ -975,38 +1292,117 @@
       time += dt;
       if (p.snapTimer > 0) p.snapTimer = Math.max(0, p.snapTimer - dt);
       if (p.fadeMsgTimer > 0) p.fadeMsgTimer = Math.max(0, p.fadeMsgTimer - dt);
+      if (p.landingPulse > 0) p.landingPulse = Math.max(0, p.landingPulse - dt * 2.8);
+      if (p.fallTapTimer > 0) {
+        p.fallTapTimer = Math.max(0, p.fallTapTimer - dt);
+        if (p.fallTapTimer === 0) p.fallTapCount = 0;
+      }
+      p.squashAmt += (0 - p.squashAmt) * Math.min(1, dt * 13);
       updateGoldSpool(dt);
-      if (p.jumpLockTimer > 0) p.jumpLockTimer = Math.max(0, p.jumpLockTimer - dt);
+      if (p.jumpLockTimer > 0) {
+        const prevLock = p.jumpLockTimer;
+        p.jumpLockTimer = Math.max(0, p.jumpLockTimer - dt);
+        if (prevLock > 0 && p.jumpLockTimer === 0) {
+          showToast('✦ Sprung bereit', p.x, p.y - 0.022, '#4ade80');
+        }
+      }
 
       if (p.cloaked) {
         p.cloakTimer = Math.max(0, p.cloakTimer - dt);
-        p.vx = 0; p.vy = 0; p.swingVel = 0; p.stretching = false;
+        p.vx = 0; p.vy = 0; p.fallTime = 0; p.swingVel = 0; p.stretching = false;
         p.stretchAmt += (0 - p.stretchAmt) * Math.min(1, dt * 14);
         bThread.classList.remove('ready');
-        if (p.cloakTimer <= 0) { p.cloaked = false; p.jumpLockTimer = JUMP_LOCK_AFTER_CLOAK; }
+        if (p.cloakTimer <= 0) {
+          p.cloaked = false;
+          p.jumpLockTimer = JUMP_LOCK_AFTER_CLOAK;
+          showToast('Tarnung aus · Sprungpause', p.x, p.y - 0.025, '#6fd0ff');
+        }
       } else {
-        const nearLad = findNearbyLadder(p.x, p.y);
+        const nearLad = !p.fallRescueActive ? findNearbyLadder(p.x, p.y) : null;
         const climbingDown = !!(input.climbDown && nearLad && p.y < nearLad.yBot - 0.003);
         const climbingUp = !!(input.climbUp && nearLad && p.y > nearLad.yTop + 0.003);
 
-        p.stretching = !!input.stretch && !p.swinging && !p.climbing && !climbingDown && !p.threadClimbing;
+        p.stretching = !!input.stretch && !p.fallRescueActive && !p.swinging && !p.climbing && !climbingDown && !p.threadClimbing;
         p.stretchAmt += ((p.stretching ? 1 : 0) - p.stretchAmt) * Math.min(1, dt * 14);
-        const hasGrabTarget = canUseGoldSpool() || canUseMoon() || !!findNearestPullProp() || canUseAnchor() || p.swinging || p.threadClimbing;
+        const hasGrabTarget = !p.fallRescueActive && (canUseGoldSpool() || canUseMoon() || !!findNearestPullProp() || canUseAnchor() || p.swinging || p.threadClimbing);
         bThread.classList.toggle('ready', hasGrabTarget);
 
-        if (lvl.seesaw) {
+        if (lvl.seesaw && !p.fallRescueActive) {
           if (p.y > 0.80 && Math.abs(p.x - lvl.seesaw.x) <= lvl.seesaw.halfW + 0.01 && p.onGround) {
             lvl.seesaw.targetAngle = Math.max(-0.24, Math.min(0.24, ((p.x - lvl.seesaw.x) / lvl.seesaw.halfW) * 0.22));
           } else {
             lvl.seesaw.targetAngle = 0;
           }
           lvl.seesaw.angle += (lvl.seesaw.targetAngle - lvl.seesaw.angle) * Math.min(1, dt * 8);
+        } else if (lvl.seesaw) {
+          lvl.seesaw.targetAngle = 0;
+          lvl.seesaw.angle += (0 - lvl.seesaw.angle) * Math.min(1, dt * 8);
         }
 
         const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-        const anc = getAnchorPoint();
+        const anc = !p.fallRescueActive ? getAnchorPoint() : null;
 
-        if ((p.swinging || p.threadClimbing) && anc) {
+        if (p.fallRescueActive && input.stretch) {
+          // Strikter Geister-Schwebezustand ohne Weg-/Block-/Echo-Kollision
+          p.climbing = false;
+          p.swinging = false;
+          p.threadClimbing = false;
+          p.attachedToMoon = false;
+          p.attachedToSpool = false;
+          p.inMoon = false;
+          p.towingId = null;
+          p.pushingProp = false;
+          p.onGround = false;
+          p.fallTime = 0;
+
+          const overshootX = p.fallRescueArcDirX * Math.min(0.08, Math.max(0.0, p.fallRescueTotalDist * 0.28));
+          const overshootY = -Math.min(0.08, Math.max(0.0, p.fallRescueTotalDist * 0.24));
+          const goalX = Math.max(0.025, Math.min(0.975, p.fallSaveX + overshootX));
+          const goalY = Math.max(0.04, p.fallSaveY + overshootY);
+
+          const baseDx = goalX - p.fallRescueX;
+          const baseDy = goalY - p.fallRescueY;
+          const remDist = Math.hypot(baseDx, baseDy);
+
+          if (remDist < 0.010) {
+            p.x = p.fallSaveX;
+            p.y = p.fallSaveY;
+            p.fallRescueX = p.fallSaveX;
+            p.fallRescueY = p.fallSaveY;
+            p.vx = 0;
+            p.vy = 0;
+            p.onGround = true;
+            p.fallRescueActive = false;
+            p.fallStartDir = 0;
+            p.squashAmt = 0.22;
+            p.landingPulse = 0.85;
+            showToast('✦ Bogen über Startpunkt vollendet', p.x, p.y - 0.022, '#4ade80');
+          } else {
+            const floatSpeed = 0.25;
+            const stepDist = Math.min(remDist, floatSpeed * dt);
+            const nx = baseDx / remDist;
+            const ny = baseDy / remDist;
+
+            p.fallRescueX += nx * stepDist;
+            p.fallRescueY += ny * stepDist;
+
+            const totalSpan = Math.max(0.001, Math.hypot(goalX - p.fallRescueStartX, goalY - p.fallRescueStartY));
+            const progress = 1 - Math.max(0, Math.min(1, remDist / totalSpan));
+            const arcEnvelope = Math.sin(progress * Math.PI);
+
+            const arcX = p.fallRescueArcDirX * Math.min(0.075, Math.max(0.035, p.fallRescueTotalDist * 0.42)) * arcEnvelope;
+            const arcY = -Math.min(0.065, Math.max(0.032, p.fallRescueTotalDist * 0.34)) * arcEnvelope;
+
+            p.vx = ((p.fallRescueX + arcX) - p.x) / Math.max(0.001, dt);
+            p.vy = ((p.fallRescueY + arcY) - p.y) / Math.max(0.001, dt);
+            p.x = Math.max(0.025, Math.min(0.975, p.fallRescueX + arcX));
+            p.y = Math.max(0.04, p.fallRescueY + arcY);
+            p.rot += dt * 3.2;
+            p.weaveOffsetY = 0;
+          }
+        } else if ((p.swinging || p.threadClimbing) && anc) {
+          p.fallRescueActive = false;
+          p.fallTime = 0;
           let dx = p.x - anc.x, dy = p.y - anc.y, len = Math.hypot(dx, dy);
           if (p.threadClimbing && len <= THREAD_CLIMB_MAX_LEN) {
             const climbSpeed = 0.14;
@@ -1033,133 +1429,110 @@
           }
           p.weaveOffsetY *= 0.85;
         } else if (climbingUp || climbingDown || (p.climbing && nearLad && (input.climbUp || input.climbDown))) {
+          p.fallRescueActive = false;
+          p.fallTime = 0;
           p.climbing = true; p.onGround = false; p.vx = 0; p.vy = 0;
           p.x += (nearLad.x - p.x) * Math.min(1, dt * 12);
           if (input.climbUp) {
             p.y = Math.max(nearLad.yTop, p.y - 0.12 * dt);
             if (p.y <= nearLad.yTop + 0.003) {
               const topSup = findSupportingSurface(p.x, nearLad.yTop + 0.008, 0);
-              p.climbing = false; p.y = topSup ? topSup.y : nearLad.yTop; p.onGround = true;
+              p.climbing = false; p.y = topSup ? topSup.y : nearLad.yTop; p.onGround = true; p.squashAmt = 0.14;
+              p.fallSaveX = p.x; p.fallSaveY = p.y; p.fallStartDir = 0;
             }
           } else if (input.climbDown) {
             p.y = Math.min(nearLad.yBot, p.y + 0.13 * dt);
             if (p.y >= nearLad.yBot - 0.003) {
               const botSup = findSupportingSurface(p.x, nearLad.yBot + 0.008, 0.1);
-              p.climbing = false; p.y = botSup ? botSup.y : nearLad.yBot; p.onGround = true;
+              p.climbing = false; p.y = botSup ? botSup.y : nearLad.yBot; p.onGround = true; p.squashAmt = 0.16;
+              p.fallSaveX = p.x; p.fallSaveY = p.y; p.fallStartDir = 0;
             }
           }
         } else {
           if (p.climbing) { p.climbing = false; p.onGround = true; }
-          const towing = !!getActiveTowProp();
-          const airBoost = !p.onGround ? params.jumpReach : 1.0;
-          const towPenalty = towing ? 0.68 : 1.0;
-          const speedMul = (p.stretchAmt > 0.4 ? 0.88 : 1.0) * airBoost * towPenalty;
-          p.vx += dir * params.maxSpeed * 5.5 * speedMul * dt;
-          p.vx *= Math.pow(0.025, dt);
-          const cap = params.maxSpeed * speedMul;
-          if (Math.abs(p.vx) > cap) p.vx = Math.sign(p.vx) * cap;
-
-          const nextX = Math.max(0.025, Math.min(0.975, p.x + p.vx * dt));
-          let targetWeave = 0;
-          if (p.y > 0.66 && p.y < 0.79) {
-            lvl.weaveGates.forEach(g => {
-              const dist = Math.abs(nextX - g.x);
-              if (dist < 0.024) { g.passed = true; targetWeave += g.dir * (1 - dist / 0.024) * 9; }
-            });
+          if (p.fallRescueActive && !input.stretch) {
+            p.fallRescueActive = false;
+            p.onGround = false;
+            p.vy = 0.02;
+            p.fallTime = 0.4;
           }
-          p.weaveOffsetY += (targetWeave - p.weaveOffsetY) * Math.min(1, dt * 10);
-          p.x = nextX;
-          p.rot += (p.vx * worldW() * dt) / Math.max(12, p.r);
 
-          p.vy += 0.92 * dt;
-          const nextY = p.y + p.vy * dt;
-          const support = findSupportingSurface(p.x, nextY, p.vy);
-          if (support) { p.y = support.y; p.vy = 0; p.onGround = true; }
-          else { p.y = nextY; p.onGround = false; }
+          if (!p.fallRescueActive) {
+            const towing = !!getActiveTowProp();
+            const airBoost = !p.onGround ? params.jumpReach : 1.0;
+            const towPenalty = towing ? 0.68 : 1.0;
+            const speedMul = (p.stretchAmt > 0.4 ? 0.88 : 1.0) * airBoost * towPenalty;
+            p.vx += dir * params.maxSpeed * 5.5 * speedMul * dt;
+            p.vx *= Math.pow(0.025, dt);
+            const cap = params.maxSpeed * speedMul;
+            if (Math.abs(p.vx) > cap) p.vx = Math.sign(p.vx) * cap;
 
-          if (p.y > 1.03) {
-            recordDeathEchoAndReset();
-            return;
+            const nextX = Math.max(0.025, Math.min(0.975, p.x + p.vx * dt));
+            let targetWeave = 0;
+            if (p.y > 0.66 && p.y < 0.79) {
+              lvl.weaveGates.forEach(g => {
+                const distGate = Math.abs(nextX - g.x);
+                if (distGate < 0.024) { g.passed = true; targetWeave += g.dir * (1 - distGate / 0.024) * 9; }
+              });
+            }
+            p.weaveOffsetY += (targetWeave - p.weaveOffsetY) * Math.min(1, dt * 10);
+            p.x = nextX;
+            p.rot += (p.vx * worldW() * dt) / Math.max(12, p.r);
+
+            const wasOnGround = p.onGround;
+            const impactVy = p.vy;
+            if (!p.onGround) {
+              p.fallTime += dt;
+            } else {
+              p.fallTime = 0;
+            }
+            const activeGravity = p.fallTime < FALL_ACCEL_DELAY ? FALL_GRAVITY_EARLY : FALL_GRAVITY_LATE;
+            p.vy += activeGravity * dt;
+            const nextY = p.y + p.vy * dt;
+            const support = findSupportingSurface(p.x, nextY, p.vy);
+            if (support) {
+              p.y = support.y;
+              p.vy = 0;
+              p.fallTime = 0;
+              p.fallStartDir = 0;
+              p.onGround = true;
+              p.fallSaveX = p.x;
+              p.fallSaveY = p.y;
+              if (!wasOnGround && impactVy > 0.08) {
+                const intensity = Math.min(0.45, Math.max(0.14, impactVy * 1.15));
+                p.squashAmt = intensity;
+                p.landingPulse = Math.min(1, intensity * 2.5);
+              }
+            } else {
+              if (wasOnGround) {
+                p.fallSaveX = p.x;
+                p.fallSaveY = p.y;
+                p.fallStartDir = getCurrentRunDir();
+                p.fallTime = 0;
+              }
+              p.y = nextY;
+              p.onGround = false;
+            }
+
+            if (p.y > 1.03) {
+              recordDeathEchoAndReset();
+              return;
+            }
           }
         }
       }
 
       updatePullProps(dt);
       syncActionUi();
-
-      echoSpawnTimer -= dt;
-      const activeEchoCount = echoes.filter(ec => !ec.dissolving).length;
-      if (echoSpawnTimer <= 0 && activeEchoCount < params.maxEchoes) {
-        spawnEcho();
-        echoSpawnTimer = lvl.spawner.interval;
-      }
-
-      let echoListChanged = false;
-      for (let i = echoes.length - 1; i >= 0; i--) {
-        const ec = echoes[i];
-        if (ec.dissolving) {
-          ec.dissolveTimer -= dt;
-          ec.rot += dt * 5.5;
-          if (ec.dissolveTimer <= 0) {
-            echoes.splice(i, 1);
-            echoListChanged = true;
-          }
-          continue;
-        }
-
-        ec.hopCooldown = Math.max(0, ec.hopCooldown - dt);
-        ec.spookedTimer = Math.max(0, ec.spookedTimer - dt);
-        if (p.cloaked && !ec.spookedOnce && Math.abs(ec.x - p.x) < 0.065 && Math.abs(ec.y - p.y) < 0.045) {
-          ec.spookedOnce = true; ec.spookedTimer = 1.25; ec.vx *= 0.65;
-        }
-        const speedScale = params.echoSpeedMul * (ec.spookedTimer > 0.6 ? 0.55 : (ec.spookedTimer > 0 ? 0.80 : 1.0));
-        ec.x += ec.vx * speedScale * dt;
-        ec.rot += (ec.vx * speedScale * worldW() * dt) / 10;
-        ec.vy += 0.55 * dt;
-        const nextEY = ec.y + ec.vy * dt;
-        const margin = ec.onGround ? 0.028 : 0.020;
-        const eSup = findSupportingSurface(ec.x, nextEY, ec.vy, margin);
-        if (eSup) {
-          ec.y += (eSup.y - ec.y) * Math.min(1, dt * 24);
-          ec.vy = 0; ec.onGround = true;
-          const baseEchoVx = ECHO_SPEED_SCALE * params.echoSpeedMul;
-          if (eSup.isGold) ec.vx = -0.095 * baseEchoVx;
-          else if (eSup.girder && eSup.girder.id === 5) {
-            ec.vx = -0.090 * baseEchoVx;
-            if (lvl.goldDeck && ec.hopCooldown <= 0 && Math.abs(ec.x - (lvl.goldDeck.x2 + 0.012)) < 0.015) {
-              ec.vy = -0.10; ec.onGround = false; ec.hopCooldown = 2.2;
-            }
-          } else if (eSup.girder && eSup.girder.id === 4) ec.vx = 0.088 * baseEchoVx;
-          else if (eSup.girder && eSup.girder.id === 2) ec.vx = -0.088 * baseEchoVx;
-          else if (eSup.girder && eSup.girder.id === 1) ec.vx = 0.092 * baseEchoVx;
-        } else {
-          ec.y = nextEY; ec.onGround = false;
-        }
-
-        if (!p.cloaked) {
-          const eCenterY = ec.y - 0.009;
-          const pCenterY = p.y - (p.stretchAmt > 0.5 ? 0.004 : 0.011);
-          if (Math.abs(p.x - ec.x) < 0.023 && Math.abs(pCenterY - eCenterY) < 0.019) {
-            ec.dissolving = true;
-            ec.dissolveTimer = ECHO_DISSOLVE_DURATION;
-            ec.vx *= 0.25;
-            ec.vy = -0.02;
-            echoListChanged = true;
-            showToast('✦ Echo gelöst', ec.x, ec.y - 0.018, '#eef7ff');
-            continue;
-          }
-        }
-
-        if (ec.y > 1.04 || ec.x < 0.01 || ec.x > 0.99) {
-          respawnEchoAtStart(ec);
-        }
-      }
-      if (echoListChanged) updateEchoCountBadge();
+      EchoMechanics.updateAll(dt);
 
       if (!p.won) {
         if (Math.hypot(p.x - lvl.goal.x, p.y - lvl.goal.y) < 0.036) {
           p.won = true;
           statusBadge.textContent = `★ ${lvl.name} · Gipfel!`;
+        } else if (p.fallRescueActive) {
+          const dirTag = p.fallRescueArcDirX > 0 ? '→' : (p.fallRescueArcDirX < 0 ? '←' : '↑');
+          statusBadge.textContent = `✦ Bogen ${dirTag} · ${p.fallRescuesLeft} übrig`;
         } else if (throwCharge.active) {
           const zone = getChargeZone();
           const label = zone === 'red' ? 'ROT · VIEL SPASS!' : (zone === 'yellow' ? 'GELB · Knapp…' : 'GRÜN · Wurf OK');
@@ -1184,7 +1557,7 @@
       }
 
       if (!p.cloaked) {
-        p.trail.unshift({ x: p.x, y: p.y, wOff: p.weaveOffsetY });
+        p.trail.unshift({ x: p.x, y: p.y, wOff: p.weaveOffsetY, stretch: p.stretchAmt });
         if (p.trail.length > 10) p.trail.pop();
       } else if (p.trail.length > 0) p.trail.pop();
 
@@ -1318,6 +1691,43 @@
         ctx.fillStyle = 'rgba(238, 242, 255, 0.82)';
         ctx.fillText(ht.text, sx, sy + 3.5);
       });
+      ctx.restore();
+    }
+
+    function drawFallRescueBeacon() {
+      if (!p.fallRescueActive && !(isFallingForRescue() && p.fallRescuesLeft > 0)) return;
+      const sx = toSX(p.fallSaveX);
+      const sy = toSY(p.fallSaveY) + p.r * 0.65;
+      const px = toSX(p.x);
+      const py = toSY(p.y) + p.weaveOffsetY;
+
+      ctx.save();
+      ctx.strokeStyle = p.fallRescueActive ? 'rgba(74, 222, 128, 0.72)' : 'rgba(111, 208, 255, 0.36)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = p.fallRescueActive ? 2.2 : 1.4;
+      ctx.beginPath();
+      if (p.fallRescueActive) {
+        const prevArcX = p.fallRescueArcDirX * Math.min(0.075, Math.max(0.035, p.fallRescueTotalDist * 0.42));
+        const prevArcY = Math.min(0.065, Math.max(0.032, p.fallRescueTotalDist * 0.34)) * worldH();
+        const midX = toSX((p.fallRescueStartX + p.fallSaveX) * 0.5 + prevArcX);
+        const midY = toSY((p.fallRescueStartY + p.fallSaveY) * 0.5) - prevArcY;
+        ctx.moveTo(px, py);
+        ctx.quadraticCurveTo(midX, midY, sx, sy);
+      } else {
+        ctx.moveTo(px, py);
+        ctx.lineTo(sx, sy);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = p.fallRescueActive ? 'rgba(74, 222, 128, 0.28)' : 'rgba(111, 208, 255, 0.18)';
+      ctx.beginPath();
+      ctx.arc(sx, sy, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = p.fallRescueActive ? '#4ade80' : '#6fd0ff';
+      ctx.beginPath();
+      ctx.arc(sx, sy, 2.8, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
 
@@ -1486,6 +1896,7 @@
       }
 
       drawHints();
+      drawFallRescueBeacon();
 
       if (lvl.moon) {
         drawMoon(toSX(lvl.moon.x), toSY(lvl.moon.y), lvl.moon.r, canUseMoon() || p.attachedToMoon || p.inMoon);
@@ -1560,8 +1971,8 @@
 
       pullProps.forEach(prop => {
         const bx = toSX(prop.x), bw = prop.halfW * worldW() * 2, bh = prop.hNorm * worldH(), byTop = toSY(prop.y) + p.r * 0.65 - bh;
-        const isTowed = prop.id === p.towingId;
-        const isNear = !p.cloaked && Math.hypot(prop.x - p.x, (prop.y - prop.hNorm * 0.5) - (p.y - 0.009)) <= THREAD_GRAB_DIST;
+        const isTowed = !p.fallRescueActive && prop.id === p.towingId;
+        const isNear = !p.cloaked && !p.fallRescueActive && Math.hypot(prop.x - p.x, (prop.y - prop.hNorm * 0.5) - (p.y - 0.009)) <= THREAD_GRAB_DIST;
         ctx.save();
         ctx.fillStyle = isTowed ? 'rgba(255, 209, 102, 0.26)' : 'rgba(111, 208, 255, 0.14)';
         ctx.strokeStyle = isTowed ? '#ffd166' : (isNear ? '#6fd0ff' : 'rgba(111, 208, 255, 0.65)');
@@ -1596,13 +2007,18 @@
       drawEchoes();
 
       const px = toSX(p.x), py = toSY(p.y) + p.weaveOffsetY;
-      const towProp = getActiveTowProp();
+      const towProp = p.fallRescueActive ? null : getActiveTowProp();
       if (towProp && !p.cloaked) {
         const tx = toSX(towProp.x), ty = toSY(towProp.y) + p.r * 0.65 - (towProp.hNorm * worldH()) * 0.5;
         const dist = Math.hypot(p.x - towProp.x, (p.y - 0.008) - (towProp.y - towProp.hNorm * 0.5));
         const strain = Math.min(1, Math.max(0, (dist - THREAD_MIN_DIST) / (THREAD_MAX_LEN - THREAD_MIN_DIST)));
-        ctx.save(); ctx.strokeStyle = strain > 0.7 ? '#ff6f91' : '#ffd166'; ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(tx, ty); ctx.stroke(); ctx.restore();
+        ctx.save();
+        ctx.strokeStyle = strain > 0.7 ? '#ff6f91' : '#ffd166';
+        ctx.lineWidth = 2.0 + strain * 1.1;
+        if (strain > 0.78) ctx.setLineDash([5, 3]);
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(tx, ty); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
       }
 
       if (p.snapTimer > 0) {
@@ -1621,12 +2037,43 @@
       drawThrowPowerArc(px, py);
 
       const lenMul = 1 + p.stretchAmt * (params.stretchMul - 1);
-      const radX = p.r * lenMul, radY = p.r * (1 - p.stretchAmt * 0.46);
+      const squashScaleX = 1 + p.squashAmt * 0.42;
+      const squashScaleY = 1 - p.squashAmt * 0.34;
+      const radX = p.r * lenMul * squashScaleX;
+      const radY = Math.max(p.r * 0.36, p.r * (1 - p.stretchAmt * 0.46) * squashScaleY);
+      const bodyOffsetY = p.fallRescueActive ? 0 : (p.r - radY) * 0.45;
+
+      if (p.landingPulse > 0.02 && !p.cloaked) {
+        ctx.save();
+        ctx.globalAlpha = p.landingPulse * 0.55;
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.ellipse(px, py + p.r * 0.62, radX * (1.05 + (1 - p.landingPulse) * 0.45), 4 + (1 - p.landingPulse) * 3, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       for (let i = 0; i < p.trail.length; i++) {
         const tr = p.trail[i], ratio = 1 - i / p.trail.length;
+        const trStretch = 1 + (tr.stretch || 0) * (params.stretchMul - 1) * 0.75;
         ctx.fillStyle = `rgba(255, 111, 145, ${ratio * 0.22})`;
-        ctx.beginPath(); ctx.arc(toSX(tr.x), toSY(tr.y) + (tr.wOff || 0), p.r * ratio * 0.65, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(toSX(tr.x), toSY(tr.y) + (tr.wOff || 0), p.r * ratio * 0.65 * trStretch, p.r * ratio * 0.65, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (p.fallRescueActive) {
+        const floatPulse = 1 + 0.14 * Math.sin(time * 9);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(74, 222, 128, 0.72)';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.arc(px, py, (p.r + 7) * floatPulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
       }
 
       if (p.cloaked) {
@@ -1636,18 +2083,23 @@
         ctx.setLineDash([]); ctx.restore();
       } else {
         const aura = ctx.createRadialGradient(px, py, p.r * 0.25, px, py, p.r * 3.1);
-        aura.addColorStop(0, p.inMoon ? 'rgba(255, 229, 153, 0.55)' : 'rgba(255, 111, 145, 0.45)');
+        aura.addColorStop(0, p.fallRescueActive ? 'rgba(74, 222, 128, 0.52)' : (p.inMoon ? 'rgba(255, 229, 153, 0.55)' : 'rgba(255, 111, 145, 0.45)'));
         aura.addColorStop(0.55, 'rgba(111, 208, 255, 0.16)'); aura.addColorStop(1, 'rgba(5, 7, 20, 0)');
         ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(px, py, p.r * 3.1, 0, Math.PI * 2); ctx.fill();
       }
 
       ctx.save();
-      ctx.translate(px, py);
+      ctx.translate(px, py + bodyOffsetY);
       if (p.cloaked) ctx.globalAlpha = 0.14 + 0.04 * Math.sin(time * 5);
-      if (p.stretchAmt < 0.25) ctx.rotate(p.rot);
+      if (p.stretchAmt >= 0.25) {
+        const tilt = Math.max(-0.22, Math.min(0.22, (p.vx / Math.max(0.01, params.maxSpeed)) * 0.14));
+        ctx.rotate(tilt);
+      } else {
+        ctx.rotate(p.rot);
+      }
 
       ctx.fillStyle = '#11143a';
-      ctx.strokeStyle = p.inMoon ? '#ffe599' : (p.cloaked ? '#cfe4ff' : (p.jumpLockTimer > 0 ? '#6fd0ff' : (p.stretchAmt > 0.35 ? '#ffd166' : '#ff6f91')));
+      ctx.strokeStyle = p.fallRescueActive ? '#4ade80' : (p.inMoon ? '#ffe599' : (p.cloaked ? '#cfe4ff' : (p.jumpLockTimer > 0 ? '#6fd0ff' : (p.stretchAmt > 0.35 ? '#ffd166' : '#ff6f91'))));
       ctx.lineWidth = p.cloaked ? 1.5 : 2.6;
       ctx.beginPath(); ctx.ellipse(0, 0, radX, radY, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
@@ -1669,6 +2121,7 @@
 
     window.addEventListener('blur', () => {
       input.left = input.right = input.climbUp = input.climbDown = input.stretch = false;
+      p.fallRescueActive = false;
       throwCharge.active = false; throwCharge.elapsed = 0; throwCharge.power = 0;
       document.querySelectorAll('.btn.on').forEach(el => el.classList.remove('on'));
     });
@@ -1677,7 +2130,16 @@
     hold(document.getElementById('bRight'), 'right');
     hold(document.getElementById('bClimbUp'), 'climbUp');
     hold(document.getElementById('bClimbDown'), 'climbDown');
-    hold(document.getElementById('bStretch'), 'stretch');
+
+    bStretch.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      try { bStretch.setPointerCapture(e.pointerId); } catch (_) {}
+      handleStretchPress();
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => {
+      bStretch.addEventListener(ev, e => { e.preventDefault(); handleStretchRelease(); });
+    });
+
     bJump.addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
 
     bThread.addEventListener('pointerdown', e => { e.preventDefault(); beginThreadAction(); });
@@ -1694,7 +2156,7 @@
     });
 
     document.getElementById('btnSpawnTestBarrel').addEventListener('click', () => {
-      spawnEcho(Math.min(0.92, p.x + 0.14), Math.max(0.12, p.y - 0.08), -0.09, true);
+      EchoMechanics.spawn(Math.min(0.92, p.x + 0.14), Math.max(0.12, p.y - 0.08), -0.09, true);
       showToast('+ Echo', p.x + 0.06, p.y - 0.03, '#eef7ff');
     });
     document.getElementById('btnClearSpool').addEventListener('click', () => {
@@ -1736,7 +2198,7 @@
       if (e.key === 'ArrowDown' || e.key === 's') {
         const nearLad = findNearbyLadder(p.x, p.y);
         if (nearLad && p.y < nearLad.yBot - 0.003) input.climbDown = true;
-        else input.stretch = true;
+        else if (!input.stretch) handleStretchPress();
       }
       if (e.key === 'x' || e.key === 'j') { e.preventDefault(); jump(); }
       if (e.key === ' ') { e.preventDefault(); if (!throwCharge.active) beginThreadAction(); }
@@ -1745,12 +2207,16 @@
       if (e.key === 'ArrowLeft' || e.key === 'a') input.left = false;
       if (e.key === 'ArrowRight' || e.key === 'd') input.right = false;
       if (e.key === 'ArrowUp' || e.key === 'w') input.climbUp = false;
-      if (e.key === 'ArrowDown' || e.key === 's') { input.climbDown = false; input.stretch = false; }
+      if (e.key === 'ArrowDown' || e.key === 's') {
+        input.climbDown = false;
+        if (input.stretch) handleStretchRelease();
+      }
       if (e.key === ' ') { e.preventDefault(); releaseThreadAction(); }
     });
 
     window.addEventListener('resize', resize);
     resize(); applyLevelConfig(0);
+    console.info(`WiFilo ${APP_VERSION} gestartet`);
 
     let prev = performance.now();
     function loop(now) {
