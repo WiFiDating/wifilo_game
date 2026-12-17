@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>WiFilo v1.0.2 · L0 Training (3×2 Map)</title>
-  <!-- WiFilo Build: v1.0.2 -->
+  <title>WiFilo v1.0.7 · L0 Training (3×2 Map)</title>
+  <!-- WiFilo Build: v1.0.7 -->
   <style>
     :root {
       --bg: #050714;
@@ -44,7 +44,12 @@
       background: var(--panel); border: 1px solid rgba(255, 209, 102, 0.3);
       color: var(--gold); font-size: 10.5px; font-weight: 700; backdrop-filter: blur(4px);
       display: inline-flex; align-items: center; white-space: nowrap;
-      max-width: 38vw; overflow: hidden; text-overflow: ellipsis;
+      max-width: 42vw; overflow: hidden; text-overflow: ellipsis;
+    }
+    .badge.drowning {
+      border-color: var(--red);
+      color: #ffd6de;
+      background: rgba(120, 14, 34, 0.78);
     }
     .echo-badge {
       pointer-events: none; height: 30px; padding: 0 8px; border-radius: 999px;
@@ -219,6 +224,11 @@
       box-shadow: 0 0 10px rgba(111, 208, 255, 0.38);
       background: rgba(111, 208, 255, 0.16);
     }
+    .btn.stretch.water-save {
+      border-color: var(--green); color: #d8ffe7;
+      box-shadow: 0 0 14px rgba(74, 222, 128, 0.65);
+      background: rgba(74, 222, 128, 0.30);
+    }
     .btn.stretch.rescuing {
       border-color: var(--green); color: var(--green);
       box-shadow: 0 0 14px rgba(74, 222, 128, 0.52);
@@ -271,7 +281,7 @@
 
   <div class="top-bar">
     <div class="top-group">
-      <button class="pill" id="btnTuner">⚙ Werte · v1.0.2</button>
+      <button class="pill" id="btnTuner">⚙ Werte · v1.0.7</button>
       <button class="pill lvl" id="btnLevel">L0 → L2</button>
     </div>
     <div class="top-group">
@@ -284,7 +294,7 @@
   <div class="tuner" id="tuner">
     <div class="tuner-header">
       <span>WiFilo Menü &amp; Physik</span>
-      <span class="version-tag" id="menuVersionBadge">v1.0.2</span>
+      <span class="version-tag" id="menuVersionBadge">v1.0.7</span>
     </div>
 
     <!-- RUBRIK 1: WELT & ECHOS -->
@@ -373,7 +383,7 @@
       </div>
       <div class="section-body">
         <div class="scenario-note" id="note-secPhysics">
-          <b>Szenario:</b> Bestimmt Boden- und Luftgefühl, Langmachen, wie schnell ein freier Fall anzieht und wie der Rettungs-Bogen zurückschwebt.
+          <b>Szenario:</b> Bestimmt Boden- und Luftgefühl, Langmachen, wie schnell ein freier Fall anzieht und wie der Echo-Wandel im Fall greift.
         </div>
 
         <div class="tuner-row">
@@ -421,7 +431,7 @@
           <b id="valStretch">2.5×</b>
         </div>
         <div class="scenario-note" id="note-stretchMul">
-          <b>Szenario:</b> Streckt WiFilo beim Halten von LANG waagerecht – gut zum Testen von Durchschlupf- und Schub-Situationen.
+          <b>Szenario:</b> Streckt WiFilo beim Halten von LANG waagerecht; im Fall (innerhalb 2 s) wandelt LANG in ein 3×-Echo, im Wasser rettet LANG vor dem Ertrinken (2 s).
         </div>
 
         <div class="tuner-row">
@@ -433,7 +443,7 @@
           <b id="valFallGravEarly">0.22</b>
         </div>
         <div class="scenario-note" id="note-fallGravEarly">
-          <b>Szenario:</b> Gilt direkt nach dem Absprung/Absturz vor Ablauf der Verzögerung – niedrig gibt dir mehr Reaktionszeit für <b>RETTEN</b>.
+          <b>Szenario:</b> Gilt in den ersten Sekunden des Falls – niedrig gibt dir ein entspanntes 2-Sekunden-Fenster für <b>LANG → 3×-Echo</b>.
         </div>
 
         <div class="tuner-row">
@@ -458,18 +468,6 @@
         </div>
         <div class="scenario-note" id="note-fallAccelDelay">
           <b>Szenario:</b> Zeitfenster (in Sekunden) im Fall, bevor von Früh- auf Spät-Gravitation umgeschaltet wird.
-        </div>
-
-        <div class="tuner-row">
-          <span class="tuner-label">
-            <span>Schwebe-Tempo (Bogen)</span>
-            <button type="button" class="help-btn" data-help="floatSpeed">?</button>
-          </span>
-          <input id="slFloatSpeed" type="range" min="0.08" max="0.60" step="0.01" value="0.25">
-          <b id="valFloatSpeed">0.25</b>
-        </div>
-        <div class="scenario-note" id="note-floatSpeed">
-          <b>Szenario:</b> Tempo des Rettungs-Bogens (<b>SCHWEBE</b>), wenn du im Fall <b>RETTEN</b> gedrückt hältst – langsam = sanftes Zurückgleiten, schnell = zügige Rückkehr.
         </div>
       </div>
     </div>
@@ -525,7 +523,7 @@
 
   <script>
   (() => {
-    const APP_VERSION = 'v1.0.2';
+    const APP_VERSION = 'v1.0.7';
     const canvas = document.getElementById('c');
     const ctx = canvas.getContext('2d');
     const statusBadge = document.getElementById('statusBadge');
@@ -539,7 +537,11 @@
 
     const MAX_CLOAKS_PER_LEVEL = 3;
     const MAX_FALL_RESCUES_PER_LEVEL = 3;
-    const FALL_RESCUE_TAP_WINDOW = 0.42;
+    const FALL_ECHO_WINDOW = 2.0;
+    const WATER_DROWN_WINDOW = 2.0;
+    const FALL_ECHO_OFFSET_PX = 5.0;
+    const BIG_ECHO_RADIUS = 9.5 * 3;
+    const BIG_ECHO_MORPH_DURATION = 0.65;
     const CLOAK_DURATION = 10.0;
     const JUMP_LOCK_AFTER_CLOAK = 10.0;
     const THREAD_GRAB_DIST = 0.085;
@@ -553,6 +555,7 @@
     const INITIAL_ECHO_COUNT = 3;
     const ECHO_DISSOLVE_DURATION = 0.34;
     const ECHO_SPEED_SCALE = 0.5;
+    const CAPSIZE_TILT_LIMIT = 0.33;
 
     let w = 360, h = 640, dpr = 1, camX = 0, camY = 0, time = 0;
     let currentLevel = 0;
@@ -569,8 +572,7 @@
       stretchMul: 2.5,
       fallGravityEarly: 0.22,
       fallGravityLate: 1.18,
-      fallAccelDelay: 2.0,
-      rescueFloatSpeed: 0.25
+      fallAccelDelay: 2.0
     };
 
     const p = {
@@ -578,6 +580,9 @@
       r: 14, rot: 0, onGround: true,
       fallTime: 0,
       fallStartDir: 0,
+      inWater: false,
+      waterDrownTimer: 0,
+      waterSavedFlat: false,
       climbing: false,
       threadClimbing: false,
       attachedToMoon: false,
@@ -598,15 +603,11 @@
       fallRescuesLeft: MAX_FALL_RESCUES_PER_LEVEL,
       fallSaveX: 0.04,
       fallSaveY: 0.88,
-      fallRescueX: 0.04,
-      fallRescueY: 0.88,
-      fallRescueStartX: 0.04,
-      fallRescueStartY: 0.88,
-      fallRescueTotalDist: 0.001,
-      fallRescueArcDirX: 0,
-      fallRescueActive: false,
-      fallTapTimer: 0,
-      fallTapCount: 0,
+      echoMorphActive: false,
+      echoMorphTimer: 0,
+      echoMorphX: 0.04,
+      echoMorphY: 0.88,
+      echoMorphRot: 0,
       trail: [], won: false
     };
 
@@ -636,8 +637,13 @@
           { x: 0.54, dir: -1, passed: false }
         ],
         goldDeck: { x1: 0.57, x2: 0.68, yTop: 0.25, markers: [0.59, 0.625, 0.66] },
+        waters: [
+          { id: 'l0-lake-1', x1: 0.62, x2: 0.80, yTop: 0.905, yBot: 0.985 }
+        ],
         girders: [
           { id: 1, x1: 0.015, x2: 0.58, y1: 0.89, y2: 0.91, hole: { start: 0.21, end: 0.242 }, markers: [0.06, 0.15, 0.31, 0.52] },
+          { id: 10, x1: 0.58, x2: 0.625, y1: 0.905, y2: 0.905, markers: [0.60] },
+          { id: 11, x1: 0.795, x2: 0.86, y1: 0.905, y2: 0.905, markers: [0.83] },
           { id: 2, x1: 0.41, x2: 0.94, y1: 0.73, y2: 0.75, hole: { start: 0.74, end: 0.77 }, markers: [0.45, 0.62, 0.86] },
           { id: 3, x1: 0.05, x2: 0.34, y1: 0.67, y2: 0.68, markers: [0.10, 0.24] },
           { id: 4, x1: 0.12, x2: 0.88, y1: 0.51, y2: 0.49, hole: { start: 0.48, end: 0.515 }, markers: [0.18, 0.36, 0.72, 0.83] },
@@ -653,13 +659,15 @@
           { x: 0.82, yTop: 0.13, yBot: 0.30 }
         ],
         propsInit: [
-          { id: 'l0-crate-1', x: 0.38, y: 0.90, vx: 0, vy: 0, halfW: 0.015, hNorm: 0.020, onGround: false },
-          { id: 'l0-crate-2', x: 0.67, y: 0.74, vx: 0, vy: 0, halfW: 0.015, hNorm: 0.020, onGround: false },
-          { id: 'l0-crate-3', x: 0.33, y: 0.50, vx: 0, vy: 0, halfW: 0.015, hNorm: 0.020, onGround: false }
+          { id: 'l0-crate-1', x: 0.38, y: 0.90, vx: 0, vy: 0, halfW: 0.017, hNorm: 0.020, onGround: false, buoyant: true },
+          { id: 'l0-crate-2', x: 0.44, y: 0.90, vx: 0, vy: 0, halfW: 0.017, hNorm: 0.020, onGround: false, buoyant: true },
+          { id: 'l0-crate-3', x: 0.67, y: 0.74, vx: 0, vy: 0, halfW: 0.016, hNorm: 0.020, onGround: false, buoyant: true },
+          { id: 'l0-crate-4', x: 0.33, y: 0.50, vx: 0, vy: 0, halfW: 0.016, hNorm: 0.020, onGround: false, buoyant: true }
         ],
         hints: [
           { x: 0.08, y: 0.82, text: '1. ROLLEN · LANG · SPRUNG' },
           { x: 0.49, y: 0.83, text: '2. TREPPE & LEITER (3×2)' },
+          { x: 0.71, y: 0.84, text: '🌊 BLOCK SCHIEBEN · NICHT DRAUF · WASSER-BLÖCKE = WEG' },
           { x: 0.21, y: 0.45, text: '3. MITTE · HOCH-SEIL & BLÖCKE' },
           { x: 0.79, y: 0.25, text: '4. OBEN · ECHOS & TARNEN' },
           { x: 0.625, y: 0.20, text: '5. KNÄUEL (HOLD / BUMERANG) & MOND' }
@@ -688,8 +696,13 @@
           { x: 0.51, dir:  1, passed: false }
         ],
         goldDeck: { x1: 0.58, x2: 0.68, yTop: 0.24, markers: [0.60, 0.63, 0.66] },
+        waters: [
+          { id: 'l2-river-1', x1: 0.68, x2: 0.91, yTop: 0.885, yBot: 0.985 }
+        ],
         girders: [
           { id: 1, x1: 0.015, x2: 0.66, y1: 0.89, y2: 0.86, hole: { start: 0.44, end: 0.475 }, markers: [0.06, 0.18, 0.36, 0.55] },
+          { id: 12, x1: 0.655, x2: 0.685, y1: 0.885, y2: 0.885, markers: [0.67] },
+          { id: 13, x1: 0.905, x2: 0.965, y1: 0.885, y2: 0.885, markers: [0.94] },
           { id: 2, x1: 0.32, x2: 0.86, y1: 0.72, y2: 0.74, hole: { start: 0.69, end: 0.728 }, markers: [0.35, 0.54, 0.79] },
           { id: 3, x1: 0.04, x2: 0.28, y1: 0.66, y2: 0.68, markers: [0.08, 0.18, 0.25] },
           { id: 4, x1: 0.14, x2: 0.89, y1: 0.49, y2: 0.46, hole: { start: 0.49, end: 0.525 }, markers: [0.18, 0.36, 0.74, 0.85] },
@@ -704,9 +717,11 @@
           { x: 0.83, yTop: 0.14, yBot: 0.29 }
         ],
         propsInit: [
-          { id: 'l2-crate-1', x: 0.20, y: 0.87, vx: 0, vy: 0, halfW: 0.014, hNorm: 0.020, onGround: false },
-          { id: 'l2-crate-2', x: 0.58, y: 0.72, vx: 0, vy: 0, halfW: 0.014, hNorm: 0.020, onGround: false },
-          { id: 'l2-crate-3', x: 0.76, y: 0.46, vx: 0, vy: 0, halfW: 0.014, hNorm: 0.020, onGround: false }
+          { id: 'l2-crate-1', x: 0.20, y: 0.87, vx: 0, vy: 0, halfW: 0.016, hNorm: 0.020, onGround: false, buoyant: true },
+          { id: 'l2-crate-2', x: 0.25, y: 0.87, vx: 0, vy: 0, halfW: 0.016, hNorm: 0.020, onGround: false, buoyant: true },
+          { id: 'l2-crate-3', x: 0.30, y: 0.87, vx: 0, vy: 0, halfW: 0.016, hNorm: 0.020, onGround: false, buoyant: true },
+          { id: 'l2-crate-4', x: 0.58, y: 0.72, vx: 0, vy: 0, halfW: 0.015, hNorm: 0.020, onGround: false, buoyant: true },
+          { id: 'l2-crate-5', x: 0.76, y: 0.46, vx: 0, vy: 0, halfW: 0.015, hNorm: 0.020, onGround: false, buoyant: true }
         ],
         hints: []
       }
@@ -767,6 +782,44 @@
       if (!g.hole) return false;
       const pad = isProp ? 0.003 : 0.009;
       return nx > g.hole.start + pad && nx < g.hole.end - pad;
+    }
+
+    function findWaterAt(nx, ny = null) {
+      if (!lvl.waters || !lvl.waters.length) return null;
+      for (const wZone of lvl.waters) {
+        if (nx >= wZone.x1 - 0.004 && nx <= wZone.x2 + 0.004) {
+          if (ny === null) return wZone;
+          if (ny >= wZone.yTop - 0.014 && ny <= (wZone.yBot ?? 1.05) + 0.02) return wZone;
+        }
+      }
+      return null;
+    }
+
+    function isWaterBlock(prop) {
+      return !!(prop && (prop.floating || prop.lockedInWater) && !prop.capsized);
+    }
+
+    function getFloatingBlockTopY(prop) {
+      const bob = Math.sin(time * 3.4 + prop.x * 35) * 0.0010;
+      const tiltDip = Math.abs(prop.tilt || 0) * 0.004;
+      const sinkOffset = prop.capsized ? (prop.sinkProgress || 0) * (prop.hNorm * 1.15) : 0;
+      return (prop.waterSurfaceY ?? 0.905) + bob + tiltDip + sinkOffset;
+    }
+
+    function getFloatingBlockSurfaceAtX(prop, nx) {
+      const topY = getFloatingBlockTopY(prop);
+      const relX = (nx - prop.x) / Math.max(0.004, prop.halfW);
+      return topY + relX * (prop.tilt || 0) * 0.008;
+    }
+
+    function isTryingToStepOnWaterBlock(nx, ny) {
+      return pullProps.some(pr => {
+        if (!isWaterBlock(pr)) return false;
+        const withinX = nx >= pr.x - pr.halfW - 0.008 && nx <= pr.x + pr.halfW + 0.008;
+        const surfY = getFloatingBlockSurfaceAtX(pr, nx);
+        const nearTop = ny >= surfY - 0.016 && ny <= surfY + 0.028;
+        return withinX && nearTop;
+      });
     }
 
     const EchoMechanics = {
@@ -900,7 +953,7 @@
           }
 
           ec.spookedTimer = Math.max(0, ec.spookedTimer - dt);
-          if (p.cloaked && !p.fallRescueActive && !ec.spookedOnce && Math.abs(ec.x - p.x) < 0.065 && Math.abs(ec.y - p.y) < 0.045) {
+          if (p.cloaked && !p.echoMorphActive && !ec.spookedOnce && Math.abs(ec.x - p.x) < 0.065 && Math.abs(ec.y - p.y) < 0.045) {
             ec.spookedOnce = true;
             ec.spookedTimer = 1.1;
           }
@@ -970,7 +1023,7 @@
             ec.lastY = ec.y;
           }
 
-          if (!p.cloaked && !p.fallRescueActive) {
+          if (!p.cloaked && !p.echoMorphActive) {
             const eCenterY = ec.y - 0.009;
             const pCenterY = p.y - (p.stretchAmt > 0.5 ? 0.004 : 0.011);
             if (Math.abs(p.x - ec.x) < 0.023 && Math.abs(pCenterY - eCenterY) < 0.019) {
@@ -1038,6 +1091,7 @@
     function toSX(nx) { return nx * worldW() - camX; }
     function toSY(ny) { return ny * worldH() - camY; }
 
+    // Schwimmende Wasser-Blöcke stützen WiFilo nicht als begehbaren Boden -> Versuch darauf führt ins Wasser/Ersaufen
     function findSupportingSurface(nx, curY, vy, reachMargin = 0.022, isProp = false) {
       if (vy < -0.015) return null;
       let best = null;
@@ -1065,7 +1119,20 @@
       return best;
     }
 
+    function hasWaterBlockPathAt(prop, nextX) {
+      return pullProps.some(other => {
+        if (other.id === prop.id || !isWaterBlock(other)) return false;
+        const withinX = Math.abs(nextX - other.x) <= other.halfW + prop.halfW * 0.65;
+        const sameLevel = Math.abs((other.waterSurfaceY ?? other.y) - prop.y) <= 0.045;
+        return withinX && sameLevel;
+      });
+    }
+
     function hasFloorAhead(prop, nextX) {
+      const wZone = findWaterAt(nextX, prop.y - prop.hNorm * 0.5);
+      if (wZone && (prop.buoyant !== false)) return true;
+      if (hasWaterBlockPathAt(prop, nextX)) return true;
+
       if (lvl.goldDeck && nextX >= lvl.goldDeck.x1 - 0.004 && nextX <= lvl.goldDeck.x2 + 0.004) {
         if (Math.abs(lvl.goldDeck.yTop - prop.y) < 0.035) return true;
       }
@@ -1091,6 +1158,7 @@
       let best = null;
       let bestD = THREAD_GRAB_DIST;
       for (const prop of pullProps) {
+        if (prop.lockedInWater || prop.floating || prop.capsized) continue;
         const d = Math.hypot(prop.x - p.x, (prop.y - prop.hNorm * 0.5) - (p.y - 0.009));
         if (d <= bestD) { bestD = d; best = prop; }
       }
@@ -1102,7 +1170,7 @@
       return pullProps.find(pr => pr.id === p.towingId) || null;
     }
 
-    function breakThreadAt(prop) {
+    function breakThreadAt(prop, reasonText = 'FADEN GERISSEN!') {
       if (prop) {
         p.snapX = (p.x + prop.x) * 0.5;
         p.snapY = (p.y - 0.008 + (prop.y - prop.hNorm * 0.5)) * 0.5;
@@ -1111,6 +1179,9 @@
       }
       p.snapTimer = 0.45; p.towingId = null; p.threadClimbing = false;
       p.attachedToMoon = false; p.attachedToSpool = false; p.inMoon = false;
+      if (reasonText && prop) {
+        showToast(reasonText, prop.x, (prop.y - prop.hNorm) - 0.02, '#ffd166');
+      }
     }
 
     function releaseSpoolConnection(reasonText = '') {
@@ -1122,7 +1193,7 @@
       if (!goldSpool || goldSpool.life <= 0) return;
       goldSpool.phase = 'anchored'; goldSpool.vx = 0; goldSpool.vy = 0;
       p.swinging = true; p.threadClimbing = true; p.attachedToSpool = true; p.attachedToMoon = false;
-      p.climbing = false; p.onGround = false; p.fallRescueActive = false;
+      p.climbing = false; p.onGround = false; p.echoMorphActive = false;
       p.swingAng = Math.atan2(p.x - goldSpool.x, Math.max(0.025, p.y - goldSpool.y));
       p.swingVel = (goldSpool.rollDir || 0) * 1.15;
     }
@@ -1189,45 +1260,114 @@
       return 'red';
     }
 
-    function isFallingForRescue() {
-      return !p.cloaked && !p.won && !p.onGround && !p.climbing && !p.swinging && !p.threadClimbing && p.vy > 0.015;
+    function canSaveFromWaterWithFlat() {
+      return p.inWater && !p.waterSavedFlat && !p.won && !p.cloaked && !p.echoMorphActive;
+    }
+
+    function canTriggerFallEchoMorph() {
+      return (
+        !p.inWater &&
+        !p.cloaked &&
+        !p.won &&
+        !p.echoMorphActive &&
+        !p.onGround &&
+        !p.climbing &&
+        !p.swinging &&
+        !p.threadClimbing &&
+        p.vy > 0.015 &&
+        p.fallTime <= FALL_ECHO_WINDOW &&
+        p.fallRescuesLeft > 0
+      );
+    }
+
+    function saveFromWaterByFlattening() {
+      const wZone = findWaterAt(p.x, p.y);
+      const surfY = wZone ? wZone.yTop : p.y;
+      p.inWater = false;
+      p.waterDrownTimer = 0;
+      p.waterSavedFlat = true;
+      p.y = surfY;
+      p.vy = 0;
+      p.onGround = true;
+      p.stretching = true;
+      p.stretchAmt = 1.0;
+      p.squashAmt = 0.24;
+      p.landingPulse = 0.85;
+      p.fallSaveX = p.x;
+      p.fallSaveY = p.y;
+      showToast('✦ Flach gerettet!', p.x, surfY - 0.024, '#4ade80');
+    }
+
+    function placeBigEchoBeforeFall() {
+      const dir = p.fallStartDir !== 0 ? p.fallStartDir : (getCurrentRunDir() || 1);
+      const offsetNormX = (dir * FALL_ECHO_OFFSET_PX) / Math.max(1, worldW());
+      let targetX = Math.max(0.025, Math.min(0.975, p.fallSaveX - offsetNormX));
+      let targetY = p.fallSaveY;
+
+      const sup = findSupportingSurface(targetX, targetY + 0.005, 0.1, 0.035, false);
+      if (sup) {
+        targetY = sup.y;
+      } else {
+        targetX = Math.max(0.025, Math.min(0.975, p.fallSaveX));
+        const fallbackSup = findSupportingSurface(targetX, targetY + 0.005, 0.1, 0.035, false);
+        if (fallbackSup) targetY = fallbackSup.y;
+      }
+
+      p.fallRescuesLeft -= 1;
+      p.echoMorphActive = true;
+      p.echoMorphTimer = BIG_ECHO_MORPH_DURATION;
+      p.echoMorphX = targetX;
+      p.echoMorphY = targetY;
+      p.echoMorphRot = 0;
+
+      p.x = targetX;
+      p.y = targetY;
+      p.vx = 0;
+      p.vy = 0;
+      p.fallTime = 0;
+      p.fallStartDir = 0;
+      p.onGround = false;
+      p.stretching = false;
+      p.stretchAmt = 0;
+      p.squashAmt = 0;
+      p.towingId = null;
+      p.pushingProp = false;
+      p.climbing = false;
+      p.swinging = false;
+      p.threadClimbing = false;
+      p.attachedToMoon = false;
+      p.attachedToSpool = false;
+      p.inMoon = false;
+
+      showToast(`✦ 3×-Echo (-5px) · ${p.fallRescuesLeft} übrig`, targetX, targetY - 0.028, '#6fd0ff');
+    }
+
+    function finishEchoMorphToWifilo() {
+      p.echoMorphActive = false;
+      p.echoMorphTimer = 0;
+      p.x = p.echoMorphX;
+      p.y = p.echoMorphY;
+      p.vx = 0;
+      p.vy = 0;
+      p.fallTime = 0;
+      p.fallStartDir = 0;
+      p.onGround = true;
+      p.fallSaveX = p.x;
+      p.fallSaveY = p.y;
+      p.squashAmt = 0.22;
+      p.landingPulse = 0.8;
+      showToast('✦ Echo → WiFilo', p.x, p.y - 0.024, '#4ade80');
     }
 
     function handleStretchPress() {
-      if (p.cloaked) return;
+      if (p.cloaked || p.echoMorphActive) return;
       input.stretch = true;
       bStretch.classList.add('on');
 
-      if (!p.fallRescueActive && isFallingForRescue() && p.fallRescuesLeft > 0) {
-        p.fallTapCount += 1;
-        p.fallTapTimer = FALL_RESCUE_TAP_WINDOW;
-        p.fallRescueActive = true;
-        p.fallRescuesLeft -= 1;
-
-        p.fallRescueX = p.x;
-        p.fallRescueY = p.y;
-        p.fallRescueStartX = p.x;
-        p.fallRescueStartY = p.y;
-        p.fallRescueTotalDist = Math.max(0.001, Math.hypot(p.fallSaveX - p.x, p.fallSaveY - p.y));
-
-        const runDir = p.fallStartDir !== 0 ? p.fallStartDir : getCurrentRunDir();
-        p.fallRescueArcDirX = runDir;
-
-        p.towingId = null;
-        p.pushingProp = false;
-        p.climbing = false;
-        p.swinging = false;
-        p.threadClimbing = false;
-        p.attachedToMoon = false;
-        p.attachedToSpool = false;
-        p.inMoon = false;
-        p.onGround = false;
-        p.vx = 0;
-        p.vy = 0;
-        p.fallTime = 0;
-        p.squashAmt = 0;
-        p.weaveOffsetY = 0;
-        showToast(`✦ Fall-Rettung (${p.fallRescuesLeft} übrig)`, p.x, p.y - 0.022, '#4ade80');
+      if (canSaveFromWaterWithFlat()) {
+        saveFromWaterByFlattening();
+      } else if (canTriggerFallEchoMorph()) {
+        placeBigEchoBeforeFall();
       }
       syncActionUi();
     }
@@ -1235,40 +1375,39 @@
     function handleStretchRelease() {
       input.stretch = false;
       bStretch.classList.remove('on');
-      if (p.fallRescueActive) {
-        p.fallRescueActive = false;
-        p.onGround = false;
-        p.vy = 0.02;
-        p.fallTime = 0.4;
-        showToast('Schwebe gelöst', p.x, p.y - 0.018, '#ffd166');
-      }
       syncActionUi();
     }
 
     function syncActionUi() {
       const towing = !!getActiveTowProp();
-      const movementLock = towing || p.pushingProp;
+      const movementLock = towing || p.pushingProp || p.echoMorphActive;
       if (p.cloaked) {
         bCloak.textContent = `TARNEN ${Math.ceil(p.cloakTimer)}s (${p.cloaksLeft})`;
         bCloak.classList.add('active'); bCloak.disabled = true;
       } else {
         bCloak.textContent = `TARNEN (${p.cloaksLeft})`;
-        bCloak.classList.remove('active'); bCloak.disabled = p.cloaksLeft <= 0 || p.won;
+        bCloak.classList.remove('active'); bCloak.disabled = p.cloaksLeft <= 0 || p.won || p.echoMorphActive;
       }
 
-      bStretch.classList.toggle('rescue-ready', !p.fallRescueActive && isFallingForRescue() && p.fallRescuesLeft > 0);
-      bStretch.classList.toggle('rescuing', p.fallRescueActive);
-      if (p.fallRescueActive) {
-        bStretch.textContent = `SCHWEBE (${p.fallRescuesLeft})`;
-      } else if (isFallingForRescue() && p.fallRescuesLeft > 0) {
-        bStretch.textContent = `RETTEN (${p.fallRescuesLeft})`;
+      const waterSaveActive = canSaveFromWaterWithFlat();
+      bStretch.classList.toggle('water-save', waterSaveActive);
+      bStretch.classList.toggle('rescue-ready', !waterSaveActive && canTriggerFallEchoMorph());
+      bStretch.classList.toggle('rescuing', p.echoMorphActive);
+
+      if (waterSaveActive) {
+        const remDrown = Math.max(0, WATER_DROWN_WINDOW - p.waterDrownTimer).toFixed(1);
+        bStretch.textContent = `FLACH! (${remDrown}s)`;
+      } else if (p.echoMorphActive) {
+        bStretch.textContent = `3×-ECHO (${p.fallRescuesLeft})`;
+      } else if (canTriggerFallEchoMorph()) {
+        bStretch.textContent = `ECHO-WANDEL (${p.fallRescuesLeft})`;
       } else {
         bStretch.textContent = `LANG (${p.fallRescuesLeft})`;
       }
 
       if (p.jumpLockTimer > 0) {
         bJump.textContent = `SPRUNG ${Math.ceil(p.jumpLockTimer)}s`; bJump.disabled = true;
-      } else if (movementLock) {
+      } else if (movementLock || p.inWater) {
         bJump.textContent = 'SPRUNG ×'; bJump.disabled = true;
       } else {
         bJump.textContent = 'SPRUNG'; bJump.disabled = p.cloaked;
@@ -1294,11 +1433,10 @@
     }
 
     function activateCloak() {
-      if (p.cloaked || p.cloaksLeft <= 0 || p.won) return;
+      if (p.cloaked || p.echoMorphActive || p.cloaksLeft <= 0 || p.won) return;
       throwCharge.active = false; throwCharge.elapsed = 0; throwCharge.power = 0;
       p.towingId = null; p.pushingProp = false; p.threadClimbing = false;
       p.attachedToMoon = false; p.attachedToSpool = false; p.inMoon = false;
-      p.fallRescueActive = false;
       p.cloaksLeft -= 1; p.cloaked = true; p.cloakTimer = CLOAK_DURATION;
       p.vx = 0; p.vy = 0; p.fallTime = 0; p.swinging = false; p.swingVel = 0; p.stretching = false;
       p.squashAmt = 0.25;
@@ -1308,7 +1446,7 @@
     }
 
     function jump() {
-      if (p.cloaked || p.fallRescueActive || p.jumpLockTimer > 0 || p.swinging || p.threadClimbing || getActiveTowProp() || p.pushingProp) return;
+      if (p.inWater || p.cloaked || p.echoMorphActive || p.jumpLockTimer > 0 || p.swinging || p.threadClimbing || getActiveTowProp() || p.pushingProp) return;
       if (p.climbing) { p.climbing = false; p.vy = -params.jumpVel * 0.85; p.fallTime = 0; p.squashAmt = -0.22; return; }
       if (!p.onGround) return;
       const onSeesaw = lvl.seesaw && p.y > 0.80 && Math.abs(p.x - lvl.seesaw.x) <= lvl.seesaw.halfW;
@@ -1322,7 +1460,7 @@
     }
 
     function beginThreadAction() {
-      if (p.cloaked || p.fallRescueActive) return;
+      if (p.cloaked || p.echoMorphActive) return;
       if (getActiveTowProp()) { p.towingId = null; syncActionUi(); return; }
       if (p.swinging || p.threadClimbing || p.attachedToMoon || p.attachedToSpool) {
         const launchBoost = p.inMoon ? 0.65 : (p.attachedToSpool ? 1.05 : 1.12);
@@ -1338,7 +1476,7 @@
       }
       if (canUseMoon() && Math.hypot(p.x - lvl.moon.x, p.y - lvl.moon.y) <= THREAD_CLIMB_MAX_LEN) {
         p.swinging = true; p.threadClimbing = true; p.attachedToMoon = true; p.attachedToSpool = false;
-        p.climbing = false; p.onGround = false; p.fallRescueActive = false; p.fallTime = 0;
+        p.climbing = false; p.onGround = false; p.fallTime = 0;
         p.swingAng = Math.atan2(p.x - lvl.moon.x, Math.max(0.03, p.y - lvl.moon.y));
         p.swingVel = -1.2; syncActionUi(); return;
       }
@@ -1349,7 +1487,7 @@
       }
       if (canUseAnchor()) {
         p.swinging = true; p.threadClimbing = true; p.attachedToMoon = false; p.attachedToSpool = false;
-        p.climbing = false; p.onGround = false; p.fallRescueActive = false; p.fallTime = 0;
+        p.climbing = false; p.onGround = false; p.fallTime = 0;
         p.swingAng = Math.atan2(p.x - lvl.swingAnchor.x, Math.max(0.04, p.y - lvl.swingAnchor.y));
         p.swingVel = -1.75; syncActionUi(); return;
       }
@@ -1361,7 +1499,7 @@
       if (!throwCharge.active) return;
       const finalPower = throwCharge.power;
       throwCharge.active = false; throwCharge.elapsed = 0; throwCharge.power = 0;
-      if (!p.cloaked && !p.fallRescueActive) throwGoldSpoolWithPower(finalPower);
+      if (!p.cloaked && !p.echoMorphActive) throwGoldSpoolWithPower(finalPower);
       syncActionUi();
     }
 
@@ -1369,6 +1507,9 @@
       p.x = lvl.start.x; p.y = lvl.start.y; p.vx = 0; p.vy = 0;
       p.fallTime = 0;
       p.fallStartDir = 0;
+      p.inWater = false;
+      p.waterDrownTimer = 0;
+      p.waterSavedFlat = false;
       p.rot = 0; p.onGround = true; p.climbing = false;
       p.threadClimbing = false; p.attachedToMoon = false; p.attachedToSpool = false; p.inMoon = false;
       p.stretching = false; p.stretchAmt = 0; p.squashAmt = 0; p.landingPulse = 0; p.swinging = false;
@@ -1378,19 +1519,24 @@
       p.fallRescuesLeft = MAX_FALL_RESCUES_PER_LEVEL;
       p.fallSaveX = lvl.start.x;
       p.fallSaveY = lvl.start.y;
-      p.fallRescueX = lvl.start.x;
-      p.fallRescueY = lvl.start.y;
-      p.fallRescueStartX = lvl.start.x;
-      p.fallRescueStartY = lvl.start.y;
-      p.fallRescueTotalDist = 0.001;
-      p.fallRescueArcDirX = 0;
-      p.fallRescueActive = false;
-      p.fallTapTimer = 0;
-      p.fallTapCount = 0;
+      p.echoMorphActive = false;
+      p.echoMorphTimer = 0;
+      p.echoMorphX = lvl.start.x;
+      p.echoMorphY = lvl.start.y;
+      p.echoMorphRot = 0;
       p.trail = []; p.won = false;
       throwCharge.active = false; throwCharge.elapsed = 0; throwCharge.power = 0;
       goldSpool = null;
-      pullProps = lvl.propsInit.map(pr => ({ ...pr }));
+      pullProps = lvl.propsInit.map(pr => ({
+        ...pr,
+        floating: false,
+        lockedInWater: false,
+        capsized: false,
+        sinkProgress: 0,
+        waterSurfaceY: null,
+        tilt: 0,
+        tiltVel: 0
+      }));
       if (lvl.seesaw) { lvl.seesaw.angle = 0; lvl.seesaw.targetAngle = 0; }
       lvl.weaveGates.forEach(g => { g.passed = false; });
       if (fullReset) {
@@ -1401,17 +1547,18 @@
       echoSpawnTimer = currentLevel === 0 ? 3.2 : 2.0;
       camX = 0;
       camY = Math.max(0, worldH() - h);
+      statusBadge.classList.remove('drowning');
       syncActionUi();
       statusBadge.textContent = currentLevel === 0 ? 'L0 · 3×2 Map · Basis' : `${lvl.name} · Unten`;
     }
 
-    function recordDeathEchoAndReset() {
+    function recordDeathEchoAndReset(reasonToast = '✦ Echo geboren') {
       const deathX = Math.max(0.04, Math.min(0.96, p.x));
       const deathY = Math.max(0.12, Math.min(0.88, p.y - 0.04));
       const deathVx = (Math.abs(p.vx) > 0.02 ? Math.sign(p.vx) : -1) * 0.075;
       EchoMechanics.spawn(deathX, deathY, deathVx);
       reset(false);
-      showToast('✦ Echo geboren', deathX, deathY + 0.02, '#eef7ff');
+      showToast(reasonToast, deathX, deathY + 0.02, '#eef7ff');
     }
 
     function updateGoldSpool(dt) {
@@ -1464,33 +1611,75 @@
       }
     }
 
+    // Blöcke im Wasser verhalten sich wie ein Weg für nachfolgende Blöcke und blockieren/verdrängen nicht
+    function resolveBlockCollisions(prop, stepDir = 0) {
+      if (isWaterBlock(prop)) return;
+      const minGap = 0.0012;
+      for (let iter = 0; iter < 3; iter++) {
+        for (const other of pullProps) {
+          if (other.id === prop.id || other.capsized || isWaterBlock(other)) continue;
+          const sameBand = Math.abs(other.y - prop.y) < Math.max(prop.hNorm, other.hNorm) * 1.45;
+          if (!sameBand) continue;
+
+          const minDist = prop.halfW + other.halfW + minGap;
+          const dx = other.x - prop.x;
+          const absDx = Math.abs(dx);
+          if (absDx < minDist) {
+            const sign = dx === 0 ? (stepDir !== 0 ? stepDir : 1) : Math.sign(dx);
+            const overlap = minDist - absDx;
+            const shiftA = overlap * 0.5;
+            const shiftB = overlap * 0.5;
+            prop.x = Math.max(0.03, Math.min(0.97, prop.x - sign * shiftA));
+            other.x = Math.max(0.03, Math.min(0.97, other.x + sign * shiftB));
+            const avgVx = (prop.vx + other.vx) * 0.45;
+            prop.vx = avgVx - sign * 0.025;
+            other.vx = avgVx + sign * 0.025;
+          }
+        }
+      }
+    }
+
     function updatePullProps(dt) {
       p.pushingProp = false;
-      if (p.fallRescueActive) {
+      if (p.echoMorphActive) {
         p.towingId = null;
       }
-      const towProp = p.fallRescueActive ? null : getActiveTowProp();
+      let towProp = p.echoMorphActive ? null : getActiveTowProp();
       const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
 
-      if (!p.cloaked && !p.fallRescueActive) {
+      // Blöcke im Wasser können nicht mehr mit dem Faden aus dem Wasser gezogen werden
+      if (towProp && (towProp.lockedInWater || towProp.floating || towProp.capsized)) {
+        breakThreadAt(towProp, 'Im Wasser · Kein Herausziehen');
+        towProp = null;
+      }
+
+      // Schieben nur solange WiFilo NICHT im Wasser ist; bei Annäherung an den Block im Wasser greift die Mechanik
+      if (!p.cloaked && !p.echoMorphActive && !p.inWater) {
         for (const prop of pullProps) {
-          const sameBand = Math.abs(prop.y - p.y) < 0.026;
+          if (prop.capsized) continue;
+          const sameBand = Math.abs(prop.y - p.y) < 0.038;
           const dx = prop.x - p.x;
-          if (sameBand && Math.abs(dx) < prop.halfW + 0.022 && dir !== 0 && Math.sign(dx) === dir) {
+          const approachDist = prop.floating ? prop.halfW + 0.036 : prop.halfW + 0.024;
+          const pushDir = dir !== 0 ? dir : (prop.floating && Math.abs(dx) < approachDist ? Math.sign(dx || 1) : 0);
+
+          if (sameBand && Math.abs(dx) < approachDist && pushDir !== 0 && Math.sign(dx || pushDir) === pushDir) {
             p.pushingProp = true;
-            const pushPower = p.stretchAmt > 0.35 ? 0.34 : 0.22;
-            const candidateX = Math.max(0.03, Math.min(0.97, prop.x + dir * pushPower * dt));
-            if (hasFloorAhead(prop, candidateX)) {
-              prop.vx += dir * pushPower * 2.2 * dt;
-              p.vx = Math.sign(p.vx) * Math.min(Math.abs(p.vx), params.maxSpeed * 0.62);
-            } else {
-              prop.onGround = false; prop.vx += dir * 0.08 * dt;
+            const pushPower = prop.floating ? 0.19 : (p.stretchAmt > 0.35 ? 0.34 : 0.22);
+            const candidateX = Math.max(0.03, Math.min(0.97, prop.x + pushDir * pushPower * dt));
+            if (prop.floating || hasFloorAhead(prop, candidateX)) {
+              prop.vx += pushDir * pushPower * 2.4 * dt;
+              if (prop.floating) {
+                prop.tiltVel = (prop.tiltVel || 0) + pushDir * 0.22 * dt;
+              }
+              p.vx = Math.sign(p.vx || pushDir) * Math.min(Math.abs(p.vx || pushDir * 0.02), params.maxSpeed * (prop.floating ? 0.55 : 0.65));
+            } else if (!prop.floating) {
+              prop.onGround = false; prop.vx += pushDir * 0.08 * dt;
             }
           }
         }
       }
 
-      if (towProp && !p.cloaked && !p.fallRescueActive) {
+      if (towProp && !p.cloaked && !p.echoMorphActive && !p.inWater) {
         const dx = p.x - towProp.x;
         const dy = (p.y - 0.008) - (towProp.y - towProp.hNorm * 0.5);
         const dist = Math.hypot(dx, dy);
@@ -1509,19 +1698,77 @@
       }
 
       for (const prop of pullProps) {
-        prop.vx *= Math.pow(0.03, dt);
+        const waterDamp = prop.floating ? Math.pow(0.014, dt) : Math.pow(0.03, dt);
+        prop.vx *= waterDamp;
+        const prevX = prop.x;
         prop.x = Math.max(0.03, Math.min(0.97, prop.x + prop.vx * dt));
-        if (!prop.onGround || !hasFloorAhead(prop, prop.x)) {
-          prop.onGround = false; prop.vy += 0.88 * dt;
+        resolveBlockCollisions(prop, Math.sign(prop.x - prevX));
+
+        const wZone = (prop.buoyant !== false) ? findWaterAt(prop.x, prop.y - prop.hNorm * 0.5) : null;
+        if (wZone && (prop.lockedInWater || prop.y >= wZone.yTop + prop.hNorm * 0.45)) {
+          const wasFloating = prop.floating;
+          prop.floating = true;
+          prop.lockedInWater = true;
+          prop.waterSurfaceY = wZone.yTop;
+          prop.x = Math.max(wZone.x1 + prop.halfW * 0.6, Math.min(wZone.x2 - prop.halfW * 0.6, prop.x));
+          resolveBlockCollisions(prop, Math.sign(prop.x - prevX));
+
+          if (prop.capsized) {
+            prop.sinkProgress = Math.min(1, (prop.sinkProgress || 0) + dt * 1.4);
+            prop.tilt += Math.sign(prop.tilt || 1) * dt * 2.2;
+          } else {
+            const springK = 15.0;
+            const damp = Math.exp(-4.2 * dt);
+            prop.tiltVel += (-springK * (prop.tilt || 0)) * dt;
+            prop.tiltVel *= damp;
+            prop.tilt = (prop.tilt || 0) + prop.tiltVel * dt;
+
+            if (Math.abs(prop.tilt) > CAPSIZE_TILT_LIMIT) {
+              prop.capsized = true;
+              prop.sinkProgress = 0.08;
+              showToast('💥 Gekentert! Ruhiger rollen', prop.x, wZone.yTop - 0.025, '#ff4d6d');
+            }
+          }
+
+          const topY = getFloatingBlockTopY(prop);
+          prop.y = topY + prop.hNorm;
+          prop.vy = 0;
+          prop.onGround = !prop.capsized;
+
+          if (!wasFloating && !prop.capsized) {
+            showToast('🌊 Block im Wasser = Weg · Nicht drauf!', prop.x, wZone.yTop - 0.024, '#6fd0ff');
+          }
+        } else {
+          if (prop.lockedInWater) {
+            prop.floating = false;
+            prop.waterSurfaceY = null;
+            prop.onGround = false;
+            prop.vy += 1.05 * dt;
+            prop.y += prop.vy * dt;
+          } else {
+            prop.floating = false;
+            prop.waterSurfaceY = null;
+            prop.tiltVel = 0;
+            prop.tilt = (prop.tilt || 0) * Math.pow(0.05, dt);
+
+            if (!prop.onGround || !hasFloorAhead(prop, prop.x)) {
+              prop.onGround = false; prop.vy += 0.88 * dt;
+            }
+            const nextY = prop.y + prop.vy * dt;
+            const sup = findSupportingSurface(prop.x, nextY, prop.vy, 0.020, true);
+            if (sup) { prop.y = sup.y; prop.vy = 0; prop.onGround = true; }
+            else { prop.y = nextY; prop.onGround = false; }
+          }
         }
-        const nextY = prop.y + prop.vy * dt;
-        const sup = findSupportingSurface(prop.x, nextY, prop.vy, 0.020, true);
-        if (sup) { prop.y = sup.y; prop.vy = 0; prop.onGround = true; }
-        else { prop.y = nextY; prop.onGround = false; }
 
         if (towProp && towProp.id === prop.id) {
-          const curDist = Math.hypot(p.x - prop.x, (p.y - 0.008) - (prop.y - prop.hNorm * 0.5));
-          if (curDist > THREAD_MAX_LEN) breakThreadAt(prop);
+          if (prop.lockedInWater || prop.floating || p.inWater) {
+            breakThreadAt(prop, p.inWater ? 'Im Wasser · Schieben aus' : 'Im Wasser · Kein Herausziehen');
+            towProp = null;
+          } else {
+            const curDist = Math.hypot(p.x - prop.x, (p.y - 0.008) - (prop.y - prop.hNorm * 0.5));
+            if (curDist > THREAD_MAX_LEN) breakThreadAt(prop);
+          }
         }
         if (prop.y > 1.04) {
           if (towProp && towProp.id === prop.id) breakThreadAt(prop);
@@ -1535,10 +1782,6 @@
       if (p.snapTimer > 0) p.snapTimer = Math.max(0, p.snapTimer - dt);
       if (p.fadeMsgTimer > 0) p.fadeMsgTimer = Math.max(0, p.fadeMsgTimer - dt);
       if (p.landingPulse > 0) p.landingPulse = Math.max(0, p.landingPulse - dt * 2.8);
-      if (p.fallTapTimer > 0) {
-        p.fallTapTimer = Math.max(0, p.fallTapTimer - dt);
-        if (p.fallTapTimer === 0) p.fallTapCount = 0;
-      }
       p.squashAmt += (0 - p.squashAmt) * Math.min(1, dt * 13);
       updateGoldSpool(dt);
       if (p.jumpLockTimer > 0) {
@@ -1559,90 +1802,44 @@
           p.jumpLockTimer = JUMP_LOCK_AFTER_CLOAK;
           showToast('Tarnung aus · Sprungpause', p.x, p.y - 0.025, '#6fd0ff');
         }
+      } else if (p.echoMorphActive) {
+        p.echoMorphTimer -= dt;
+        p.echoMorphRot += dt * 4.2;
+        p.x = p.echoMorphX;
+        p.y = p.echoMorphY;
+        p.vx = 0;
+        p.vy = 0;
+        p.fallTime = 0;
+        p.onGround = false;
+        p.stretchAmt = 0;
+        p.weaveOffsetY = 0;
+        bThread.classList.remove('ready');
+        if (p.echoMorphTimer <= 0) {
+          finishEchoMorphToWifilo();
+        }
       } else {
-        const nearLad = !p.fallRescueActive ? findNearbyLadder(p.x, p.y) : null;
+        const nearLad = findNearbyLadder(p.x, p.y);
         const climbingDown = !!(input.climbDown && nearLad && p.y < nearLad.yBot - 0.003);
         const climbingUp = !!(input.climbUp && nearLad && p.y > nearLad.yTop + 0.003);
 
-        p.stretching = !!input.stretch && !p.fallRescueActive && !p.swinging && !p.climbing && !climbingDown && !p.threadClimbing;
+        p.stretching = !!input.stretch && !p.swinging && !p.climbing && !climbingDown && !p.threadClimbing;
         p.stretchAmt += ((p.stretching ? 1 : 0) - p.stretchAmt) * Math.min(1, dt * 14);
-        const hasGrabTarget = !p.fallRescueActive && (canUseGoldSpool() || canUseMoon() || !!findNearestPullProp() || canUseAnchor() || p.swinging || p.threadClimbing);
+        const hasGrabTarget = canUseGoldSpool() || canUseMoon() || !!findNearestPullProp() || canUseAnchor() || p.swinging || p.threadClimbing;
         bThread.classList.toggle('ready', hasGrabTarget);
 
-        if (lvl.seesaw && !p.fallRescueActive) {
+        if (lvl.seesaw) {
           if (p.y > 0.80 && Math.abs(p.x - lvl.seesaw.x) <= lvl.seesaw.halfW + 0.01 && p.onGround) {
             lvl.seesaw.targetAngle = Math.max(-0.24, Math.min(0.24, ((p.x - lvl.seesaw.x) / lvl.seesaw.halfW) * 0.22));
           } else {
             lvl.seesaw.targetAngle = 0;
           }
           lvl.seesaw.angle += (lvl.seesaw.targetAngle - lvl.seesaw.angle) * Math.min(1, dt * 8);
-        } else if (lvl.seesaw) {
-          lvl.seesaw.targetAngle = 0;
-          lvl.seesaw.angle += (0 - lvl.seesaw.angle) * Math.min(1, dt * 8);
         }
 
         const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-        const anc = !p.fallRescueActive ? getAnchorPoint() : null;
+        const anc = getAnchorPoint();
 
-        if (p.fallRescueActive && input.stretch) {
-          p.climbing = false;
-          p.swinging = false;
-          p.threadClimbing = false;
-          p.attachedToMoon = false;
-          p.attachedToSpool = false;
-          p.inMoon = false;
-          p.towingId = null;
-          p.pushingProp = false;
-          p.onGround = false;
-          p.fallTime = 0;
-
-          const overshootX = p.fallRescueArcDirX * Math.min(0.08, Math.max(0.0, p.fallRescueTotalDist * 0.28));
-          const overshootY = -Math.min(0.08, Math.max(0.0, p.fallRescueTotalDist * 0.24));
-          const goalX = Math.max(0.025, Math.min(0.975, p.fallSaveX + overshootX));
-          const goalY = Math.max(0.04, Math.min(0.975, p.fallSaveY + overshootY));
-
-          const baseDx = goalX - p.fallRescueX;
-          const baseDy = goalY - p.fallRescueY;
-          const remDist = Math.hypot(baseDx, baseDy);
-
-          if (remDist < 0.010) {
-            p.x = p.fallSaveX;
-            p.y = p.fallSaveY;
-            p.fallRescueX = p.fallSaveX;
-            p.fallRescueY = p.fallSaveY;
-            p.vx = 0;
-            p.vy = 0;
-            p.onGround = true;
-            p.fallRescueActive = false;
-            p.fallStartDir = 0;
-            p.squashAmt = 0.22;
-            p.landingPulse = 0.85;
-            showToast('✦ Bogen über Startpunkt vollendet', p.x, p.y - 0.022, '#4ade80');
-          } else {
-            const floatSpeed = params.rescueFloatSpeed;
-            const stepDist = Math.min(remDist, floatSpeed * dt);
-            const nx = baseDx / remDist;
-            const ny = baseDy / remDist;
-
-            p.fallRescueX += nx * stepDist;
-            p.fallRescueY += ny * stepDist;
-
-            const totalSpan = Math.max(0.001, Math.hypot(goalX - p.fallRescueStartX, goalY - p.fallRescueStartY));
-            const progress = 1 - Math.max(0, Math.min(1, remDist / totalSpan));
-            const arcEnvelope = Math.sin(progress * Math.PI);
-
-            const arcX = p.fallRescueArcDirX * Math.min(0.075, Math.max(0.035, p.fallRescueTotalDist * 0.42)) * arcEnvelope;
-            const arcY = -Math.min(0.065, Math.max(0.032, p.fallRescueTotalDist * 0.34)) * arcEnvelope;
-
-            p.vx = ((p.fallRescueX + arcX) - p.x) / Math.max(0.001, dt);
-            p.vy = ((p.fallRescueY + arcY) - p.y) / Math.max(0.001, dt);
-            p.x = Math.max(0.025, Math.min(0.975, p.fallRescueX + arcX));
-            p.y = Math.max(0.04, p.fallRescueY + arcY);
-            p.rot += dt * 3.2;
-            p.weaveOffsetY = 0;
-          }
-        } else if ((p.swinging || p.threadClimbing) && anc) {
-          p.fallRescueActive = false;
+        if ((p.swinging || p.threadClimbing) && anc) {
           p.fallTime = 0;
           let dx = p.x - anc.x, dy = p.y - anc.y, len = Math.hypot(dx, dy);
           if (p.threadClimbing && len <= THREAD_CLIMB_MAX_LEN) {
@@ -1670,7 +1867,6 @@
           }
           p.weaveOffsetY *= 0.85;
         } else if (climbingUp || climbingDown || (p.climbing && nearLad && (input.climbUp || input.climbDown))) {
-          p.fallRescueActive = false;
           p.fallTime = 0;
           p.climbing = true; p.onGround = false; p.vx = 0; p.vy = 0;
           p.x += (nearLad.x - p.x) * Math.min(1, dt * 12);
@@ -1691,74 +1887,96 @@
           }
         } else {
           if (p.climbing) { p.climbing = false; p.onGround = true; }
-          if (p.fallRescueActive && !input.stretch) {
-            p.fallRescueActive = false;
-            p.onGround = false;
-            p.vy = 0.02;
-            p.fallTime = 0.4;
+
+          const towing = !!getActiveTowProp();
+          const airBoost = (!p.onGround && !p.inWater) ? params.jumpReach : 1.0;
+          const towPenalty = towing ? 0.68 : 1.0;
+          const waterDrag = p.inWater ? 0.68 : 1.0;
+          const speedMul = (p.stretchAmt > 0.4 ? 0.88 : 1.0) * airBoost * towPenalty * waterDrag;
+          p.vx += dir * params.maxSpeed * 5.5 * speedMul * dt;
+          p.vx *= Math.pow(0.025, dt);
+          const cap = params.maxSpeed * speedMul;
+          if (Math.abs(p.vx) > cap) p.vx = Math.sign(p.vx) * cap;
+
+          const nextX = Math.max(0.025, Math.min(0.975, p.x + p.vx * dt));
+          let targetWeave = 0;
+          if (p.y > 0.66 && p.y < 0.79) {
+            lvl.weaveGates.forEach(g => {
+              const distGate = Math.abs(nextX - g.x);
+              if (distGate < 0.024) { g.passed = true; targetWeave += g.dir * (1 - distGate / 0.024) * 9; }
+            });
           }
+          p.weaveOffsetY += (targetWeave - p.weaveOffsetY) * Math.min(1, dt * 10);
+          p.x = nextX;
+          p.rot += (p.vx * worldW() * dt) / Math.max(12, p.r);
 
-          if (!p.fallRescueActive) {
-            const towing = !!getActiveTowProp();
-            const airBoost = !p.onGround ? params.jumpReach : 1.0;
-            const towPenalty = towing ? 0.68 : 1.0;
-            const speedMul = (p.stretchAmt > 0.4 ? 0.88 : 1.0) * airBoost * towPenalty;
-            p.vx += dir * params.maxSpeed * 5.5 * speedMul * dt;
-            p.vx *= Math.pow(0.025, dt);
-            const cap = params.maxSpeed * speedMul;
-            if (Math.abs(p.vx) > cap) p.vx = Math.sign(p.vx) * cap;
-
-            const nextX = Math.max(0.025, Math.min(0.975, p.x + p.vx * dt));
-            let targetWeave = 0;
-            if (p.y > 0.66 && p.y < 0.79) {
-              lvl.weaveGates.forEach(g => {
-                const distGate = Math.abs(nextX - g.x);
-                if (distGate < 0.024) { g.passed = true; targetWeave += g.dir * (1 - distGate / 0.024) * 9; }
-              });
+          const wasOnGround = p.onGround;
+          const impactVy = p.vy;
+          if (!p.onGround) {
+            p.fallTime += dt;
+          } else {
+            p.fallTime = 0;
+          }
+          const activeGravity = p.fallTime < params.fallAccelDelay ? params.fallGravityEarly : params.fallGravityLate;
+          p.vy += activeGravity * dt;
+          const nextY = p.y + p.vy * dt;
+          const support = findSupportingSurface(p.x, nextY, p.vy);
+          if (support) {
+            p.y = support.y;
+            p.inWater = false;
+            p.waterDrownTimer = 0;
+            p.vy = 0;
+            p.fallTime = 0;
+            p.fallStartDir = 0;
+            p.onGround = true;
+            p.fallSaveX = p.x;
+            p.fallSaveY = p.y;
+            if (!wasOnGround && impactVy > 0.08) {
+              const intensity = Math.min(0.45, Math.max(0.14, impactVy * 1.15));
+              p.squashAmt = intensity;
+              p.landingPulse = Math.min(1, intensity * 2.5);
             }
-            p.weaveOffsetY += (targetWeave - p.weaveOffsetY) * Math.min(1, dt * 10);
-            p.x = nextX;
-            p.rot += (p.vx * worldW() * dt) / Math.max(12, p.r);
-
-            const wasOnGround = p.onGround;
-            const impactVy = p.vy;
-            if (!p.onGround) {
-              p.fallTime += dt;
-            } else {
-              p.fallTime = 0;
-            }
-            const activeGravity = p.fallTime < params.fallAccelDelay ? params.fallGravityEarly : params.fallGravityLate;
-            p.vy += activeGravity * dt;
-            const nextY = p.y + p.vy * dt;
-            const support = findSupportingSurface(p.x, nextY, p.vy);
-            if (support) {
-              p.y = support.y;
-              p.vy = 0;
-              p.fallTime = 0;
-              p.fallStartDir = 0;
-              p.onGround = true;
+          } else {
+            if (wasOnGround) {
               p.fallSaveX = p.x;
               p.fallSaveY = p.y;
-              if (!wasOnGround && impactVy > 0.08) {
-                const intensity = Math.min(0.45, Math.max(0.14, impactVy * 1.15));
-                p.squashAmt = intensity;
-                p.landingPulse = Math.min(1, intensity * 2.5);
-              }
-            } else {
-              if (wasOnGround) {
-                p.fallSaveX = p.x;
-                p.fallSaveY = p.y;
-                p.fallStartDir = getCurrentRunDir();
-                p.fallTime = 0;
-              }
-              p.y = nextY;
-              p.onGround = false;
+              p.fallStartDir = getCurrentRunDir();
+              p.fallTime = 0;
             }
+            p.y = nextY;
+            p.onGround = false;
+          }
 
-            if (p.y > 1.03) {
-              recordDeathEchoAndReset();
+          // Versuch, auf einen Wasser-Block zu kommen, lässt WiFilo im Wasser ersaufen
+          const hitWater = findWaterAt(p.x, p.y + 0.004);
+          const onWaterBlockAttempt = isTryingToStepOnWaterBlock(p.x, p.y);
+          if ((hitWater && p.y >= hitWater.yTop - 0.002) || onWaterBlockAttempt) {
+            p.onGround = false;
+            if (!p.inWater) {
+              p.inWater = true;
+              p.waterDrownTimer = 0;
+              p.waterSavedFlat = false;
+              p.towingId = null;
+              p.pushingProp = false;
+              const toastText = onWaterBlockAttempt && !hitWater
+                ? '💧 Auf Wasser-Block → Ersaufen!'
+                : '🌊 Im Wasser! Schieben aus · 2s → FLACH';
+              showToast(toastText, p.x, p.y - 0.024, '#ff6f91');
+            }
+            p.vy = Math.min(p.vy * 0.72, 0.035);
+            p.waterDrownTimer += dt;
+            if (p.waterDrownTimer >= WATER_DROWN_WINDOW) {
+              recordDeathEchoAndReset('💧 Ertrunken · Echo geboren');
               return;
             }
+          } else {
+            p.inWater = false;
+            p.waterDrownTimer = 0;
+          }
+
+          if (p.y > 1.03) {
+            recordDeathEchoAndReset();
+            return;
           }
         }
       }
@@ -1767,13 +1985,20 @@
       syncActionUi();
       EchoMechanics.updateAll(dt);
 
+      statusBadge.classList.toggle('drowning', p.inWater && !p.won);
+
       if (!p.won) {
         if (Math.hypot(p.x - lvl.goal.x, p.y - lvl.goal.y) < 0.036) {
           p.won = true;
           statusBadge.textContent = `★ ${lvl.name} · Gipfel!`;
-        } else if (p.fallRescueActive) {
-          const dirTag = p.fallRescueArcDirX > 0 ? '→' : (p.fallRescueArcDirX < 0 ? '←' : '↑');
-          statusBadge.textContent = `✦ Bogen ${dirTag} · ${p.fallRescuesLeft} übrig`;
+        } else if (p.inWater) {
+          const remDrown = Math.max(0, WATER_DROWN_WINDOW - p.waterDrownTimer).toFixed(1);
+          statusBadge.textContent = `💧 Ertrinkt in ${remDrown}s → FLACH!`;
+        } else if (p.echoMorphActive) {
+          statusBadge.textContent = `✦ 3×-Echo · Wandel (${p.fallRescuesLeft} übrig)`;
+        } else if (canTriggerFallEchoMorph()) {
+          const remSec = Math.max(0, FALL_ECHO_WINDOW - p.fallTime).toFixed(1);
+          statusBadge.textContent = `⚡ Fall (${remSec}s) → LANG = 3×-Echo`;
         } else if (throwCharge.active) {
           const zone = getChargeZone();
           const label = zone === 'red' ? 'ROT · VIEL SPASS!' : (zone === 'yellow' ? 'GELB · Knapp…' : 'GRÜN · Wurf OK');
@@ -1790,6 +2015,7 @@
         else if (currentLevel === 0) {
           if (p.y < 0.34) statusBadge.textContent = 'L0 · Oben · Knäuel & Mond';
           else if (p.y < 0.56) statusBadge.textContent = 'L0 · Mitte · Hoch-Seil';
+          else if (p.x > 0.60 && p.y > 0.80) statusBadge.textContent = 'L0 · 🌊 Block schieben · Weg frei';
           else if (p.x > 0.44) statusBadge.textContent = 'L0 · Unten · Leitern & Wippe';
           else statusBadge.textContent = 'L0 · 3×2 Map · Basis';
         } else if (p.y < 0.25) statusBadge.textContent = `${lvl.name} · Gipfel`;
@@ -1797,7 +2023,7 @@
         else statusBadge.textContent = `${lvl.name} · Unten`;
       }
 
-      if (!p.cloaked) {
+      if (!p.cloaked && !p.echoMorphActive) {
         p.trail.unshift({ x: p.x, y: p.y, wOff: p.weaveOffsetY, stretch: p.stretchAmt });
         if (p.trail.length > 10) p.trail.pop();
       } else if (p.trail.length > 0) p.trail.pop();
@@ -1820,6 +2046,50 @@
       ctx.fillStyle = active ? '#ffd166' : '#6fd0ff';
       ctx.beginPath(); ctx.arc(sx, sy, 3.0, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
+    }
+
+    function drawWaters() {
+      if (!lvl.waters || !lvl.waters.length) return;
+      lvl.waters.forEach((wZone, idx) => {
+        const x1 = toSX(wZone.x1);
+        const x2 = toSX(wZone.x2);
+        const yTop = toSY(wZone.yTop) + p.r * 0.65;
+        const yBot = toSY(wZone.yBot ?? 1.02) + p.r * 0.65;
+        const spanW = x2 - x1;
+        if (x2 < -80 || x1 > w + 80 || yBot < -80 || yTop > h + 80 || spanW <= 4) return;
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(111, 208, 255, 0.10)';
+        ctx.fillRect(x1, yTop, spanW, Math.max(12, yBot - yTop));
+
+        ctx.strokeStyle = 'rgba(111, 208, 255, 0.58)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        const steps = Math.max(8, Math.floor(spanW / 12));
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const wx = x1 + spanW * t;
+          const wy = yTop + Math.sin(time * 3.5 + t * 8 + idx) * 1.4;
+          if (i === 0) ctx.moveTo(wx, wy);
+          else ctx.lineTo(wx, wy);
+        }
+        ctx.stroke();
+
+        ctx.font = '14px -apple-system, BlinkMacSystemFont, "Segoe UI Emoji", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const spacing = 28;
+        const count = Math.max(1, Math.floor(spanW / spacing));
+        for (let i = 0; i < count; i++) {
+          const frac = (i + 0.5) / count;
+          const mx = x1 + spanW * frac;
+          const my = yTop + 12 + Math.sin(time * 3.0 + i * 1.4 + idx) * 2.2;
+          if (my < yBot - 6) {
+            ctx.fillText('🌊', mx, my);
+          }
+        }
+        ctx.restore();
+      });
     }
 
     function drawMiniMap() {
@@ -1847,6 +2117,13 @@
       for (let r = 1; r < rows; r++) {
         const ly = my + (mapH / rows) * r;
         ctx.beginPath(); ctx.moveTo(mx, ly); ctx.lineTo(mx + mapW, ly); ctx.stroke();
+      }
+
+      if (lvl.waters && lvl.waters.length) {
+        ctx.fillStyle = 'rgba(111, 208, 255, 0.45)';
+        lvl.waters.forEach(wZone => {
+          ctx.fillRect(mx + wZone.x1 * mapW, my + wZone.yTop * mapH, Math.max(2, (wZone.x2 - wZone.x1) * mapW), 2.2);
+        });
       }
 
       const vx = mx + (camX / Math.max(1, worldW())) * mapW;
@@ -1935,40 +2212,54 @@
       ctx.restore();
     }
 
-    function drawFallRescueBeacon() {
-      if (!p.fallRescueActive && !(isFallingForRescue() && p.fallRescuesLeft > 0)) return;
-      const sx = toSX(p.fallSaveX);
-      const sy = toSY(p.fallSaveY) + p.r * 0.65;
-      const px = toSX(p.x);
-      const py = toSY(p.y) + p.weaveOffsetY;
+    function drawBigMorphEcho() {
+      if (!p.echoMorphActive) return;
+      const ex = toSX(p.echoMorphX);
+      const ey = toSY(p.echoMorphY) - BIG_ECHO_RADIUS * 0.45;
+      const prog = 1 - Math.max(0, p.echoMorphTimer / BIG_ECHO_MORPH_DURATION);
+      const pulse = 1 + 0.08 * Math.sin(time * 10);
+      const r = BIG_ECHO_RADIUS * pulse;
+      const glowRadius = r * 2.2;
 
       ctx.save();
-      ctx.strokeStyle = p.fallRescueActive ? 'rgba(74, 222, 128, 0.72)' : 'rgba(111, 208, 255, 0.36)';
-      ctx.setLineDash([4, 4]);
-      ctx.lineWidth = p.fallRescueActive ? 2.2 : 1.4;
+      const glow = ctx.createRadialGradient(ex, ey, 2, ex, ey, glowRadius);
+      glow.addColorStop(0, 'rgba(180, 235, 255, 0.42)');
+      glow.addColorStop(0.55, 'rgba(111, 208, 255, 0.16)');
+      glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = glow;
       ctx.beginPath();
-      if (p.fallRescueActive) {
-        const prevArcX = p.fallRescueArcDirX * Math.min(0.075, Math.max(0.035, p.fallRescueTotalDist * 0.42));
-        const prevArcY = Math.min(0.065, Math.max(0.032, p.fallRescueTotalDist * 0.34)) * worldH();
-        const midX = toSX((p.fallRescueStartX + p.fallSaveX) * 0.5 + prevArcX);
-        const midY = toSY((p.fallRescueStartY + p.fallSaveY) * 0.5) - prevArcY;
-        ctx.moveTo(px, py);
-        ctx.quadraticCurveTo(midX, midY, sx, sy);
-      } else {
-        ctx.moveTo(px, py);
-        ctx.lineTo(sx, sy);
-      }
-      ctx.stroke();
-      ctx.setLineDash([]);
+      ctx.arc(ex, ey, glowRadius, 0, Math.PI * 2);
+      ctx.fill();
 
-      ctx.fillStyle = p.fallRescueActive ? 'rgba(74, 222, 128, 0.28)' : 'rgba(111, 208, 255, 0.18)';
+      ctx.strokeStyle = 'rgba(74, 222, 128, 0.82)';
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.arc(sx, sy, 7, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = p.fallRescueActive ? '#4ade80' : '#6fd0ff';
+      ctx.arc(ex, ey, r + 6, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * (1 - prog));
+      ctx.stroke();
+
+      ctx.translate(ex, ey);
+      ctx.rotate(p.echoMorphRot);
+
+      ctx.fillStyle = 'rgba(225, 244, 255, 0.64)';
+      ctx.strokeStyle = '#9fe2ff';
+      ctx.lineWidth = 2.0;
       ctx.beginPath();
-      ctx.arc(sx, sy, 2.8, 0, Math.PI * 2);
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(111, 208, 255, 0.65)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 0.82, r * 0.40, 0.45, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, r * 0.82, r * 0.40, -0.65, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+      ctx.beginPath();
+      ctx.arc(r * 0.28, -r * 0.28, Math.max(3, r * 0.18), 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.restore();
     }
 
@@ -2137,7 +2428,7 @@
       }
 
       drawHints();
-      drawFallRescueBeacon();
+      drawWaters();
 
       if (lvl.moon) {
         drawMoon(toSX(lvl.moon.x), toSY(lvl.moon.y), lvl.moon.r, canUseMoon() || p.attachedToMoon || p.inMoon);
@@ -2211,16 +2502,44 @@
       });
 
       pullProps.forEach(prop => {
-        const bx = toSX(prop.x), bw = prop.halfW * worldW() * 2, bh = prop.hNorm * worldH(), byTop = toSY(prop.y) + p.r * 0.65 - bh;
-        const isTowed = !p.fallRescueActive && prop.id === p.towingId;
-        const isNear = !p.cloaked && !p.fallRescueActive && Math.hypot(prop.x - p.x, (prop.y - prop.hNorm * 0.5) - (p.y - 0.009)) <= THREAD_GRAB_DIST;
+        const bx = toSX(prop.x);
+        const bw = prop.halfW * worldW() * 2;
+        const bh = prop.hNorm * worldH();
+        const byBottom = toSY(prop.y) + p.r * 0.65;
+        const byTop = byBottom - bh;
+        const isTowed = !p.echoMorphActive && prop.id === p.towingId;
+        const isNear = !prop.lockedInWater && !prop.floating && !p.cloaked && !p.echoMorphActive && Math.hypot(prop.x - p.x, (prop.y - prop.hNorm * 0.5) - (p.y - 0.009)) <= THREAD_GRAB_DIST;
+        const tiltRatio = Math.min(1, Math.abs(prop.tilt || 0) / CAPSIZE_TILT_LIMIT);
+        const tiltRad = prop.floating ? (prop.tilt || 0) * 1.15 : (prop.tilt || 0) * 0.25;
+
         ctx.save();
-        ctx.fillStyle = isTowed ? 'rgba(255, 209, 102, 0.26)' : 'rgba(111, 208, 255, 0.14)';
-        ctx.strokeStyle = isTowed ? '#ffd166' : (isNear ? '#6fd0ff' : 'rgba(111, 208, 255, 0.65)');
+        ctx.translate(bx, byTop + bh * 0.5);
+        ctx.rotate(tiltRad);
+        if (prop.capsized) {
+          ctx.globalAlpha = 0.55;
+          ctx.fillStyle = 'rgba(255, 77, 109, 0.22)';
+          ctx.strokeStyle = '#ff4d6d';
+        } else if (prop.floating) {
+          ctx.fillStyle = tiltRatio > 0.68 ? 'rgba(255, 209, 102, 0.26)' : 'rgba(111, 208, 255, 0.24)';
+          ctx.strokeStyle = tiltRatio > 0.68 ? '#ffd166' : '#6fd0ff';
+        } else {
+          ctx.fillStyle = isTowed ? 'rgba(255, 209, 102, 0.26)' : 'rgba(111, 208, 255, 0.14)';
+          ctx.strokeStyle = isTowed ? '#ffd166' : (isNear ? '#6fd0ff' : 'rgba(111, 208, 255, 0.65)');
+        }
         ctx.lineWidth = isTowed ? 2.4 : 1.8;
-        ctx.beginPath(); ctx.roundRect(bx - bw * 0.5, byTop, bw, bh, 4); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(-bw * 0.5, -bh * 0.5, bw, bh, 4); ctx.fill(); ctx.stroke();
+
+        // Weg-Markierung für Blöcke im Wasser, über die weitere Blöcke geschoben werden können
+        if (prop.floating && !prop.capsized) {
+          ctx.strokeStyle = 'rgba(74, 222, 128, 0.72)';
+          ctx.setLineDash([3, 2]);
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(-bw * 0.36, -bh * 0.24); ctx.lineTo(bw * 0.36, -bh * 0.24); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)'; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(bx - bw * 0.3, byTop + bh * 0.5); ctx.lineTo(bx + bw * 0.3, byTop + bh * 0.5); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-bw * 0.3, 0); ctx.lineTo(bw * 0.3, 0); ctx.stroke();
         ctx.restore();
       });
 
@@ -2246,9 +2565,10 @@
       drawPadMarker(zx, zy, p.won);
 
       drawEchoes();
+      drawBigMorphEcho();
 
       const px = toSX(p.x), py = toSY(p.y) + p.weaveOffsetY;
-      const towProp = p.fallRescueActive ? null : getActiveTowProp();
+      const towProp = p.echoMorphActive ? null : getActiveTowProp();
       if (towProp && !p.cloaked) {
         const tx = toSX(towProp.x), ty = toSY(towProp.y) + p.r * 0.65 - (towProp.hNorm * worldH()) * 0.5;
         const dist = Math.hypot(p.x - towProp.x, (p.y - 0.008) - (towProp.y - towProp.hNorm * 0.5));
@@ -2277,78 +2597,84 @@
 
       drawThrowPowerArc(px, py);
 
-      const lenMul = 1 + p.stretchAmt * (params.stretchMul - 1);
-      const squashScaleX = 1 + p.squashAmt * 0.42;
-      const squashScaleY = 1 - p.squashAmt * 0.34;
-      const radX = p.r * lenMul * squashScaleX;
-      const radY = Math.max(p.r * 0.36, p.r * (1 - p.stretchAmt * 0.46) * squashScaleY);
-      const bodyOffsetY = p.fallRescueActive ? 0 : (p.r - radY) * 0.45;
+      if (!p.echoMorphActive) {
+        const lenMul = 1 + p.stretchAmt * (params.stretchMul - 1);
+        const squashScaleX = 1 + p.squashAmt * 0.42;
+        const squashScaleY = 1 - p.squashAmt * 0.34;
+        const radX = p.r * lenMul * squashScaleX;
+        const radY = Math.max(p.r * 0.36, p.r * (1 - p.stretchAmt * 0.46) * squashScaleY);
+        const bodyOffsetY = (p.r - radY) * 0.45;
 
-      if (p.landingPulse > 0.02 && !p.cloaked) {
+        if (p.landingPulse > 0.02 && !p.cloaked) {
+          ctx.save();
+          ctx.globalAlpha = p.landingPulse * 0.55;
+          ctx.strokeStyle = '#ffd166';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.ellipse(px, py + p.r * 0.62, radX * (1.05 + (1 - p.landingPulse) * 0.45), 4 + (1 - p.landingPulse) * 3, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (p.inWater && !p.won) {
+          const remRatio = Math.max(0, 1 - p.waterDrownTimer / WATER_DROWN_WINDOW);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 77, 109, 0.25)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(px, py, p.r + 9, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = remRatio > 0.35 ? '#6fd0ff' : '#ff4d6d';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.arc(px, py, p.r + 9, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * remRatio);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        for (let i = 0; i < p.trail.length; i++) {
+          const tr = p.trail[i], ratio = 1 - i / p.trail.length;
+          const trStretch = 1 + (tr.stretch || 0) * (params.stretchMul - 1) * 0.75;
+          ctx.fillStyle = `rgba(255, 111, 145, ${ratio * 0.22})`;
+          ctx.beginPath();
+          ctx.ellipse(toSX(tr.x), toSY(tr.y) + (tr.wOff || 0), p.r * ratio * 0.65 * trStretch, p.r * ratio * 0.65, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (p.cloaked) {
+          const ringPulse = 1 + 0.12 * Math.sin(time * 4.5);
+          ctx.save(); ctx.strokeStyle = 'rgba(207, 228, 255, 0.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.arc(px, py, (p.r + 8) * ringPulse, time * 0.7, time * 0.7 + Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]); ctx.restore();
+        } else {
+          const aura = ctx.createRadialGradient(px, py, p.r * 0.25, px, py, p.r * 3.1);
+          aura.addColorStop(0, p.inWater ? 'rgba(111, 208, 255, 0.45)' : (p.inMoon ? 'rgba(255, 229, 153, 0.55)' : 'rgba(255, 111, 145, 0.45)'));
+          aura.addColorStop(0.55, 'rgba(111, 208, 255, 0.16)'); aura.addColorStop(1, 'rgba(5, 7, 20, 0)');
+          ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(px, py, p.r * 3.1, 0, Math.PI * 2); ctx.fill();
+        }
+
         ctx.save();
-        ctx.globalAlpha = p.landingPulse * 0.55;
-        ctx.strokeStyle = '#ffd166';
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.ellipse(px, py + p.r * 0.62, radX * (1.05 + (1 - p.landingPulse) * 0.45), 4 + (1 - p.landingPulse) * 3, 0, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.translate(px, py + bodyOffsetY);
+        if (p.cloaked) ctx.globalAlpha = 0.14 + 0.04 * Math.sin(time * 5);
+        if (p.stretchAmt >= 0.25) {
+          const tilt = Math.max(-0.22, Math.min(0.22, (p.vx / Math.max(0.01, params.maxSpeed)) * 0.14));
+          ctx.rotate(tilt);
+        } else {
+          ctx.rotate(p.rot);
+        }
+
+        ctx.fillStyle = '#11143a';
+        ctx.strokeStyle = p.inWater ? '#6fd0ff' : (p.inMoon ? '#ffe599' : (p.cloaked ? '#cfe4ff' : (p.jumpLockTimer > 0 ? '#6fd0ff' : (p.stretchAmt > 0.35 ? '#ffd166' : '#ff6f91'))));
+        ctx.lineWidth = p.cloaked ? 1.5 : 2.6;
+        ctx.beginPath(); ctx.ellipse(0, 0, radX, radY, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        ctx.strokeStyle = '#6fd0ff'; ctx.lineWidth = 1.9;
+        ctx.beginPath(); ctx.arc(0, 0, Math.min(radX, radY) * 0.62, 0.2, Math.PI * 1.45); ctx.stroke();
+
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, Math.max(3.5, radY * 0.25), 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
-
-      for (let i = 0; i < p.trail.length; i++) {
-        const tr = p.trail[i], ratio = 1 - i / p.trail.length;
-        const trStretch = 1 + (tr.stretch || 0) * (params.stretchMul - 1) * 0.75;
-        ctx.fillStyle = `rgba(255, 111, 145, ${ratio * 0.22})`;
-        ctx.beginPath();
-        ctx.ellipse(toSX(tr.x), toSY(tr.y) + (tr.wOff || 0), p.r * ratio * 0.65 * trStretch, p.r * ratio * 0.65, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      if (p.fallRescueActive) {
-        const floatPulse = 1 + 0.14 * Math.sin(time * 9);
-        ctx.save();
-        ctx.strokeStyle = 'rgba(74, 222, 128, 0.72)';
-        ctx.lineWidth = 1.8;
-        ctx.setLineDash([4, 3]);
-        ctx.beginPath();
-        ctx.arc(px, py, (p.r + 7) * floatPulse, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.restore();
-      }
-
-      if (p.cloaked) {
-        const ringPulse = 1 + 0.12 * Math.sin(time * 4.5);
-        ctx.save(); ctx.strokeStyle = 'rgba(207, 228, 255, 0.55)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
-        ctx.beginPath(); ctx.arc(px, py, (p.r + 8) * ringPulse, time * 0.7, time * 0.7 + Math.PI * 2); ctx.stroke();
-        ctx.setLineDash([]); ctx.restore();
-      } else {
-        const aura = ctx.createRadialGradient(px, py, p.r * 0.25, px, py, p.r * 3.1);
-        aura.addColorStop(0, p.fallRescueActive ? 'rgba(74, 222, 128, 0.52)' : (p.inMoon ? 'rgba(255, 229, 153, 0.55)' : 'rgba(255, 111, 145, 0.45)'));
-        aura.addColorStop(0.55, 'rgba(111, 208, 255, 0.16)'); aura.addColorStop(1, 'rgba(5, 7, 20, 0)');
-        ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(px, py, p.r * 3.1, 0, Math.PI * 2); ctx.fill();
-      }
-
-      ctx.save();
-      ctx.translate(px, py + bodyOffsetY);
-      if (p.cloaked) ctx.globalAlpha = 0.14 + 0.04 * Math.sin(time * 5);
-      if (p.stretchAmt >= 0.25) {
-        const tilt = Math.max(-0.22, Math.min(0.22, (p.vx / Math.max(0.01, params.maxSpeed)) * 0.14));
-        ctx.rotate(tilt);
-      } else {
-        ctx.rotate(p.rot);
-      }
-
-      ctx.fillStyle = '#11143a';
-      ctx.strokeStyle = p.fallRescueActive ? '#4ade80' : (p.inMoon ? '#ffe599' : (p.cloaked ? '#cfe4ff' : (p.jumpLockTimer > 0 ? '#6fd0ff' : (p.stretchAmt > 0.35 ? '#ffd166' : '#ff6f91'))));
-      ctx.lineWidth = p.cloaked ? 1.5 : 2.6;
-      ctx.beginPath(); ctx.ellipse(0, 0, radX, radY, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-      ctx.strokeStyle = '#6fd0ff'; ctx.lineWidth = 1.9;
-      ctx.beginPath(); ctx.arc(0, 0, Math.min(radX, radY) * 0.62, 0.2, Math.PI * 1.45); ctx.stroke();
-
-      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, Math.max(3.5, radY * 0.25), 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
 
       drawMiniMap();
       drawVerticalEdgeIndicator();
@@ -2356,13 +2682,12 @@
 
     const hold = (el, k) => {
       const release = () => { input[k] = false; el.classList.remove('on'); };
-      el.addEventListener('pointerdown', e => { e.preventDefault(); if (p.cloaked) return; input[k] = true; el.classList.add('on'); });
+      el.addEventListener('pointerdown', e => { e.preventDefault(); if (p.cloaked || p.echoMorphActive) return; input[k] = true; el.classList.add('on'); });
       ['pointerup', 'pointerleave', 'pointercancel', 'lostpointercapture'].forEach(ev => el.addEventListener(ev, release));
     };
 
     window.addEventListener('blur', () => {
       input.left = input.right = input.climbUp = input.climbDown = input.stretch = false;
-      p.fallRescueActive = false;
       throwCharge.active = false; throwCharge.elapsed = 0; throwCharge.power = 0;
       document.querySelectorAll('.btn.on').forEach(el => el.classList.remove('on'));
     });
@@ -2412,7 +2737,6 @@
       e.currentTarget.classList.toggle('active');
     });
 
-    // Aufklappbare Rubriken
     document.querySelectorAll('[data-toggle-section]').forEach(head => {
       head.addEventListener('click', e => {
         if (e.target.closest('[data-help]')) return;
@@ -2422,7 +2746,6 @@
       });
     });
 
-    // '?' Szenario-Beschreibungen ein-/ausblenden
     document.querySelectorAll('[data-help]').forEach(btn => {
       btn.addEventListener('click', e => {
         e.stopPropagation();
@@ -2458,10 +2781,9 @@
     bindSlider('slFallGravEarly', 'valFallGravEarly', 'fallGravityEarly', '', null, 2);
     bindSlider('slFallGravLate', 'valFallGravLate', 'fallGravityLate', '', null, 2);
     bindSlider('slFallAccelDelay', 'valFallAccelDelay', 'fallAccelDelay', 's', null, 1);
-    bindSlider('slFloatSpeed', 'valFloatSpeed', 'rescueFloatSpeed', '', null, 2);
 
     window.addEventListener('keydown', e => {
-      if (p.cloaked) return;
+      if (p.cloaked || p.echoMorphActive) return;
       if (e.key === 'ArrowLeft' || e.key === 'a') input.left = true;
       if (e.key === 'ArrowRight' || e.key === 'd') input.right = true;
       if (e.key === 'ArrowUp' || e.key === 'w') input.climbUp = true;
