@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>WiFilo v1.0.7 · L0 Training (3×2 Map)</title>
-  <!-- WiFilo Build: v1.0.7 -->
+  <title>WiFilo v1.0.9 · L0 Training (3×2 Map)</title>
+  <!-- WiFilo Build: v1.0.9 -->
   <style>
     :root {
       --bg: #050714;
@@ -281,7 +281,7 @@
 
   <div class="top-bar">
     <div class="top-group">
-      <button class="pill" id="btnTuner">⚙ Werte · v1.0.7</button>
+      <button class="pill" id="btnTuner">⚙ Werte · v1.0.9</button>
       <button class="pill lvl" id="btnLevel">L0 → L2</button>
     </div>
     <div class="top-group">
@@ -294,10 +294,9 @@
   <div class="tuner" id="tuner">
     <div class="tuner-header">
       <span>WiFilo Menü &amp; Physik</span>
-      <span class="version-tag" id="menuVersionBadge">v1.0.7</span>
+      <span class="version-tag" id="menuVersionBadge">v1.0.9</span>
     </div>
 
-    <!-- RUBRIK 1: WELT & ECHOS -->
     <div class="section-box" id="secWorld">
       <div class="section-head" data-toggle-section="secWorld">
         <div class="section-toggle">
@@ -372,7 +371,6 @@
       </div>
     </div>
 
-    <!-- RUBRIK 2: BEWEGUNG & FALL-PHYSIK -->
     <div class="section-box" id="secPhysics">
       <div class="section-head" data-toggle-section="secPhysics">
         <div class="section-toggle">
@@ -472,7 +470,6 @@
       </div>
     </div>
 
-    <!-- RUBRIK 3: SCHNELL-AKTIONEN -->
     <div class="section-box collapsed" id="secActions">
       <div class="section-head" data-toggle-section="secActions">
         <div class="section-toggle">
@@ -523,7 +520,7 @@
 
   <script>
   (() => {
-    const APP_VERSION = 'v1.0.7';
+    const APP_VERSION = 'v1.0.9';
     const canvas = document.getElementById('c');
     const ctx = canvas.getContext('2d');
     const statusBadge = document.getElementById('statusBadge');
@@ -641,9 +638,8 @@
           { id: 'l0-lake-1', x1: 0.62, x2: 0.80, yTop: 0.905, yBot: 0.985 }
         ],
         girders: [
-          { id: 1, x1: 0.015, x2: 0.58, y1: 0.89, y2: 0.91, hole: { start: 0.21, end: 0.242 }, markers: [0.06, 0.15, 0.31, 0.52] },
-          { id: 10, x1: 0.58, x2: 0.625, y1: 0.905, y2: 0.905, markers: [0.60] },
-          { id: 11, x1: 0.795, x2: 0.86, y1: 0.905, y2: 0.905, markers: [0.83] },
+          { id: 1, x1: 0.015, x2: 0.622, y1: 0.89, y2: 0.905, markers: [0.06, 0.15, 0.23, 0.31, 0.52, 0.60] },
+          { id: 11, x1: 0.798, x2: 0.86, y1: 0.905, y2: 0.905, markers: [0.83] },
           { id: 2, x1: 0.41, x2: 0.94, y1: 0.73, y2: 0.75, hole: { start: 0.74, end: 0.77 }, markers: [0.45, 0.62, 0.86] },
           { id: 3, x1: 0.05, x2: 0.34, y1: 0.67, y2: 0.68, markers: [0.10, 0.24] },
           { id: 4, x1: 0.12, x2: 0.88, y1: 0.51, y2: 0.49, hole: { start: 0.48, end: 0.515 }, markers: [0.18, 0.36, 0.72, 0.83] },
@@ -667,7 +663,7 @@
         hints: [
           { x: 0.08, y: 0.82, text: '1. ROLLEN · LANG · SPRUNG' },
           { x: 0.49, y: 0.83, text: '2. TREPPE & LEITER (3×2)' },
-          { x: 0.71, y: 0.84, text: '🌊 BLOCK SCHIEBEN · NICHT DRAUF · WASSER-BLÖCKE = WEG' },
+          { x: 0.71, y: 0.84, text: '🌊 BLOCK SCHIEBEN · WASSER-BLOCK FIXIERT & ROLLBAR' },
           { x: 0.21, y: 0.45, text: '3. MITTE · HOCH-SEIL & BLÖCKE' },
           { x: 0.79, y: 0.25, text: '4. OBEN · ECHOS & TARNEN' },
           { x: 0.625, y: 0.20, text: '5. KNÄUEL (HOLD / BUMERANG) & MOND' }
@@ -700,9 +696,8 @@
           { id: 'l2-river-1', x1: 0.68, x2: 0.91, yTop: 0.885, yBot: 0.985 }
         ],
         girders: [
-          { id: 1, x1: 0.015, x2: 0.66, y1: 0.89, y2: 0.86, hole: { start: 0.44, end: 0.475 }, markers: [0.06, 0.18, 0.36, 0.55] },
-          { id: 12, x1: 0.655, x2: 0.685, y1: 0.885, y2: 0.885, markers: [0.67] },
-          { id: 13, x1: 0.905, x2: 0.965, y1: 0.885, y2: 0.885, markers: [0.94] },
+          { id: 1, x1: 0.015, x2: 0.682, y1: 0.89, y2: 0.885, markers: [0.06, 0.18, 0.36, 0.46, 0.55, 0.67] },
+          { id: 13, x1: 0.908, x2: 0.965, y1: 0.885, y2: 0.885, markers: [0.94] },
           { id: 2, x1: 0.32, x2: 0.86, y1: 0.72, y2: 0.74, hole: { start: 0.69, end: 0.728 }, markers: [0.35, 0.54, 0.79] },
           { id: 3, x1: 0.04, x2: 0.28, y1: 0.66, y2: 0.68, markers: [0.08, 0.18, 0.25] },
           { id: 4, x1: 0.14, x2: 0.89, y1: 0.49, y2: 0.46, hole: { start: 0.49, end: 0.525 }, markers: [0.18, 0.36, 0.74, 0.85] },
@@ -787,7 +782,7 @@
     function findWaterAt(nx, ny = null) {
       if (!lvl.waters || !lvl.waters.length) return null;
       for (const wZone of lvl.waters) {
-        if (nx >= wZone.x1 - 0.004 && nx <= wZone.x2 + 0.004) {
+        if (nx >= wZone.x1 - 0.002 && nx <= wZone.x2 + 0.002) {
           if (ny === null) return wZone;
           if (ny >= wZone.yTop - 0.014 && ny <= (wZone.yBot ?? 1.05) + 0.02) return wZone;
         }
@@ -800,26 +795,75 @@
     }
 
     function getFloatingBlockTopY(prop) {
-      const bob = Math.sin(time * 3.4 + prop.x * 35) * 0.0010;
-      const tiltDip = Math.abs(prop.tilt || 0) * 0.004;
+      const bob = Math.sin(time * 3.4 + prop.x * 35) * 0.0006;
       const sinkOffset = prop.capsized ? (prop.sinkProgress || 0) * (prop.hNorm * 1.15) : 0;
-      return (prop.waterSurfaceY ?? 0.905) + bob + tiltDip + sinkOffset;
+      return (prop.waterSurfaceY ?? 0.905) + bob + sinkOffset;
     }
 
     function getFloatingBlockSurfaceAtX(prop, nx) {
       const topY = getFloatingBlockTopY(prop);
       const relX = (nx - prop.x) / Math.max(0.004, prop.halfW);
-      return topY + relX * (prop.tilt || 0) * 0.008;
+      return topY + relX * (prop.tilt || 0) * 0.003;
     }
 
-    function isTryingToStepOnWaterBlock(nx, ny) {
-      return pullProps.some(pr => {
-        if (!isWaterBlock(pr)) return false;
-        const withinX = nx >= pr.x - pr.halfW - 0.008 && nx <= pr.x + pr.halfW + 0.008;
-        const surfY = getFloatingBlockSurfaceAtX(pr, nx);
-        const nearTop = ny >= surfY - 0.016 && ny <= surfY + 0.028;
-        return withinX && nearTop;
-      });
+    function anchorPropToShore(prop, wZone, preserveExistingAnchor = false) {
+      const minX = wZone.x1 + prop.halfW * 0.65;
+      const maxX = wZone.x2 - prop.halfW * 0.65;
+
+      if (preserveExistingAnchor && typeof prop.anchorX === 'number') {
+        prop.x = Math.max(minX, Math.min(maxX, prop.anchorX));
+      } else {
+        const shoreSnapDist = prop.halfW * 1.1;
+        const leftShoreX = wZone.x1 + prop.halfW;
+        const rightShoreX = wZone.x2 - prop.halfW;
+        const leftDist = Math.abs(prop.x - leftShoreX);
+        const rightDist = Math.abs(rightShoreX - prop.x);
+
+        let anchoredShore = false;
+        let candidateX = prop.x;
+        if (leftDist <= shoreSnapDist && leftDist <= rightDist) {
+          candidateX = leftShoreX;
+          anchoredShore = true;
+        } else if (rightDist <= shoreSnapDist) {
+          candidateX = rightShoreX;
+          anchoredShore = true;
+        }
+        candidateX = Math.max(minX, Math.min(maxX, candidateX));
+
+        const existingWaterBlocks = pullProps
+          .filter(other => other.id !== prop.id && isWaterBlock(other))
+          .sort((a, b) => a.x - b.x);
+
+        for (const other of existingWaterBlocks) {
+          const minSep = prop.halfW + other.halfW + 0.003;
+          if (Math.abs(candidateX - other.x) < minSep) {
+            const rightCandidate = other.x + minSep;
+            const leftCandidate = other.x - minSep;
+            if (candidateX >= other.x && rightCandidate <= maxX) {
+              candidateX = rightCandidate;
+            } else if (leftCandidate >= minX) {
+              candidateX = leftCandidate;
+            } else if (rightCandidate <= maxX) {
+              candidateX = rightCandidate;
+            }
+          }
+        }
+
+        prop.x = Math.max(minX, Math.min(maxX, candidateX));
+        prop.anchoredShore = anchoredShore;
+      }
+
+      prop.anchorX = prop.x;
+      prop.waterSurfaceY = wZone.yTop;
+      prop.floating = true;
+      prop.lockedInWater = true;
+      prop.vx = 0;
+      prop.vy = 0;
+      prop.tilt = 0;
+      prop.tiltVel = 0;
+      prop.onGround = !prop.capsized;
+      prop.y = getFloatingBlockTopY(prop) + prop.hNorm;
+      return !!prop.anchoredShore;
     }
 
     const EchoMechanics = {
@@ -1091,11 +1135,24 @@
     function toSX(nx) { return nx * worldW() - camX; }
     function toSY(ny) { return ny * worldH() - camY; }
 
-    // Schwimmende Wasser-Blöcke stützen WiFilo nicht als begehbaren Boden -> Versuch darauf führt ins Wasser/Ersaufen
     function findSupportingSurface(nx, curY, vy, reachMargin = 0.022, isProp = false) {
       if (vy < -0.015) return null;
       let best = null;
       let bestDist = reachMargin;
+
+      if (!isProp) {
+        for (const pr of pullProps) {
+          if (!isWaterBlock(pr)) continue;
+          if (nx >= pr.x - pr.halfW - 0.008 && nx <= pr.x + pr.halfW + 0.008) {
+            const surfY = getFloatingBlockSurfaceAtX(pr, nx);
+            const diff = surfY - curY;
+            if (diff >= -0.012 && diff <= bestDist) {
+              bestDist = diff;
+              best = { girder: null, isGold: false, isWaterBlock: true, y: surfY };
+            }
+          }
+        }
+      }
 
       if (lvl.goldDeck && nx >= lvl.goldDeck.x1 - 0.01 && nx <= lvl.goldDeck.x2 + 0.01) {
         const diff = lvl.goldDeck.yTop - curY;
@@ -1122,22 +1179,22 @@
     function hasWaterBlockPathAt(prop, nextX) {
       return pullProps.some(other => {
         if (other.id === prop.id || !isWaterBlock(other)) return false;
-        const withinX = Math.abs(nextX - other.x) <= other.halfW + prop.halfW * 0.65;
+        const withinX = Math.abs(nextX - other.x) <= other.halfW + prop.halfW * 0.85;
         const sameLevel = Math.abs((other.waterSurfaceY ?? other.y) - prop.y) <= 0.045;
         return withinX && sameLevel;
       });
     }
 
     function hasFloorAhead(prop, nextX) {
-      const wZone = findWaterAt(nextX, prop.y - prop.hNorm * 0.5);
-      if (wZone && (prop.buoyant !== false)) return true;
+      const wZone = findWaterAt(nextX, null);
+      if (wZone && (prop.buoyant !== false) && Math.abs(wZone.yTop - prop.y) <= 0.045) return true;
       if (hasWaterBlockPathAt(prop, nextX)) return true;
 
       if (lvl.goldDeck && nextX >= lvl.goldDeck.x1 - 0.004 && nextX <= lvl.goldDeck.x2 + 0.004) {
         if (Math.abs(lvl.goldDeck.yTop - prop.y) < 0.035) return true;
       }
       for (const g of lvl.girders) {
-        if (nextX >= g.x1 - 0.004 && nextX <= g.x2 + 0.004) {
+        if (nextX >= g.x1 - 0.008 && nextX <= g.x2 + 0.008) {
           if (isOverGirderHole(g, nextX, true)) return false;
           if (Math.abs(girderYAt(g, nextX) - prop.y) < 0.035) return true;
         }
@@ -1531,6 +1588,7 @@
         ...pr,
         floating: false,
         lockedInWater: false,
+        anchorX: null,
         capsized: false,
         sinkProgress: 0,
         waterSurfaceY: null,
@@ -1611,14 +1669,21 @@
       }
     }
 
-    // Blöcke im Wasser verhalten sich wie ein Weg für nachfolgende Blöcke und blockieren/verdrängen nicht
     function resolveBlockCollisions(prop, stepDir = 0) {
-      if (isWaterBlock(prop)) return;
-      const minGap = 0.0012;
+      if (!prop || prop.capsized) return;
+      if (isWaterBlock(prop)) {
+        if (typeof prop.anchorX === 'number') prop.x = prop.anchorX;
+        prop.vx = 0;
+        return;
+      }
+
+      const minGap = 0.002;
       for (let iter = 0; iter < 3; iter++) {
         for (const other of pullProps) {
-          if (other.id === prop.id || other.capsized || isWaterBlock(other)) continue;
-          const sameBand = Math.abs(other.y - prop.y) < Math.max(prop.hNorm, other.hNorm) * 1.45;
+          if (other.id === prop.id || other.capsized) continue;
+          if (isWaterBlock(other)) continue;
+
+          const sameBand = Math.abs(other.y - prop.y) < Math.max(prop.hNorm, other.hNorm) * 1.4;
           if (!sameBand) continue;
 
           const minDist = prop.halfW + other.halfW + minGap;
@@ -1627,13 +1692,10 @@
           if (absDx < minDist) {
             const sign = dx === 0 ? (stepDir !== 0 ? stepDir : 1) : Math.sign(dx);
             const overlap = minDist - absDx;
-            const shiftA = overlap * 0.5;
-            const shiftB = overlap * 0.5;
-            prop.x = Math.max(0.03, Math.min(0.97, prop.x - sign * shiftA));
-            other.x = Math.max(0.03, Math.min(0.97, other.x + sign * shiftB));
-            const avgVx = (prop.vx + other.vx) * 0.45;
-            prop.vx = avgVx - sign * 0.025;
-            other.vx = avgVx + sign * 0.025;
+            prop.x = Math.max(0.03, Math.min(0.97, prop.x - sign * overlap * 0.5));
+            other.x = Math.max(0.03, Math.min(0.97, other.x + sign * overlap * 0.5));
+            prop.vx *= 0.5;
+            other.vx += sign * 0.03;
           }
         }
       }
@@ -1647,34 +1709,37 @@
       let towProp = p.echoMorphActive ? null : getActiveTowProp();
       const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
 
-      // Blöcke im Wasser können nicht mehr mit dem Faden aus dem Wasser gezogen werden
       if (towProp && (towProp.lockedInWater || towProp.floating || towProp.capsized)) {
-        breakThreadAt(towProp, 'Im Wasser · Kein Herausziehen');
+        breakThreadAt(towProp, 'Im Wasser · Fixiert');
         towProp = null;
       }
 
-      // Schieben nur solange WiFilo NICHT im Wasser ist; bei Annäherung an den Block im Wasser greift die Mechanik
-      if (!p.cloaked && !p.echoMorphActive && !p.inWater) {
+      if (!p.cloaked && !p.echoMorphActive && !p.inWater && dir !== 0) {
+        let candidate = null;
+        let bestDist = Infinity;
+
         for (const prop of pullProps) {
-          if (prop.capsized) continue;
+          if (prop.capsized || prop.lockedInWater || prop.floating) continue;
           const sameBand = Math.abs(prop.y - p.y) < 0.038;
           const dx = prop.x - p.x;
-          const approachDist = prop.floating ? prop.halfW + 0.036 : prop.halfW + 0.024;
-          const pushDir = dir !== 0 ? dir : (prop.floating && Math.abs(dx) < approachDist ? Math.sign(dx || 1) : 0);
+          const approachDist = prop.halfW + 0.025;
+          const dist = Math.abs(dx);
+          if (sameBand && dist < approachDist && Math.sign(dx || dir) === dir && dist < bestDist) {
+            bestDist = dist;
+            candidate = prop;
+          }
+        }
 
-          if (sameBand && Math.abs(dx) < approachDist && pushDir !== 0 && Math.sign(dx || pushDir) === pushDir) {
-            p.pushingProp = true;
-            const pushPower = prop.floating ? 0.19 : (p.stretchAmt > 0.35 ? 0.34 : 0.22);
-            const candidateX = Math.max(0.03, Math.min(0.97, prop.x + pushDir * pushPower * dt));
-            if (prop.floating || hasFloorAhead(prop, candidateX)) {
-              prop.vx += pushDir * pushPower * 2.4 * dt;
-              if (prop.floating) {
-                prop.tiltVel = (prop.tiltVel || 0) + pushDir * 0.22 * dt;
-              }
-              p.vx = Math.sign(p.vx || pushDir) * Math.min(Math.abs(p.vx || pushDir * 0.02), params.maxSpeed * (prop.floating ? 0.55 : 0.65));
-            } else if (!prop.floating) {
-              prop.onGround = false; prop.vx += pushDir * 0.08 * dt;
-            }
+        if (candidate) {
+          p.pushingProp = true;
+          const pushPower = p.stretchAmt > 0.35 ? 0.34 : 0.24;
+          const candidateX = Math.max(0.03, Math.min(0.97, candidate.x + dir * pushPower * dt));
+          if (hasFloorAhead(candidate, candidateX)) {
+            candidate.vx += dir * pushPower * 2.5 * dt;
+            p.vx = Math.sign(p.vx || dir) * Math.min(Math.abs(p.vx || dir * 0.02), params.maxSpeed * 0.68);
+          } else {
+            candidate.onGround = false;
+            candidate.vx += dir * 0.08 * dt;
           }
         }
       }
@@ -1698,72 +1763,51 @@
       }
 
       for (const prop of pullProps) {
-        const waterDamp = prop.floating ? Math.pow(0.014, dt) : Math.pow(0.03, dt);
-        prop.vx *= waterDamp;
+        if (isWaterBlock(prop)) {
+          const wZone = findWaterAt(prop.anchorX ?? prop.x, null);
+          if (wZone) {
+            anchorPropToShore(prop, wZone, true);
+          } else {
+            prop.vx = 0;
+            prop.vy = 0;
+            prop.y = getFloatingBlockTopY(prop) + prop.hNorm;
+          }
+          continue;
+        }
+
+        prop.vx *= Math.pow(0.03, dt);
         const prevX = prop.x;
         prop.x = Math.max(0.03, Math.min(0.97, prop.x + prop.vx * dt));
         resolveBlockCollisions(prop, Math.sign(prop.x - prevX));
 
         const wZone = (prop.buoyant !== false) ? findWaterAt(prop.x, prop.y - prop.hNorm * 0.5) : null;
-        if (wZone && (prop.lockedInWater || prop.y >= wZone.yTop + prop.hNorm * 0.45)) {
-          const wasFloating = prop.floating;
-          prop.floating = true;
-          prop.lockedInWater = true;
-          prop.waterSurfaceY = wZone.yTop;
-          prop.x = Math.max(wZone.x1 + prop.halfW * 0.6, Math.min(wZone.x2 - prop.halfW * 0.6, prop.x));
-          resolveBlockCollisions(prop, Math.sign(prop.x - prevX));
-
-          if (prop.capsized) {
-            prop.sinkProgress = Math.min(1, (prop.sinkProgress || 0) + dt * 1.4);
-            prop.tilt += Math.sign(prop.tilt || 1) * dt * 2.2;
-          } else {
-            const springK = 15.0;
-            const damp = Math.exp(-4.2 * dt);
-            prop.tiltVel += (-springK * (prop.tilt || 0)) * dt;
-            prop.tiltVel *= damp;
-            prop.tilt = (prop.tilt || 0) + prop.tiltVel * dt;
-
-            if (Math.abs(prop.tilt) > CAPSIZE_TILT_LIMIT) {
-              prop.capsized = true;
-              prop.sinkProgress = 0.08;
-              showToast('💥 Gekentert! Ruhiger rollen', prop.x, wZone.yTop - 0.025, '#ff4d6d');
-            }
-          }
-
-          const topY = getFloatingBlockTopY(prop);
-          prop.y = topY + prop.hNorm;
-          prop.vy = 0;
-          prop.onGround = !prop.capsized;
-
-          if (!wasFloating && !prop.capsized) {
-            showToast('🌊 Block im Wasser = Weg · Nicht drauf!', prop.x, wZone.yTop - 0.024, '#6fd0ff');
-          }
+        if (wZone && prop.y >= wZone.yTop + prop.hNorm * 0.25) {
+          const snappedShore = anchorPropToShore(prop, wZone);
+          showToast(
+            snappedShore ? '⚓ Am Ufer verankert · Rollbar!' : '⚓ Im Wasser fixiert · Rollbar!',
+            prop.x,
+            wZone.yTop - 0.024,
+            '#4ade80'
+          );
         } else {
-          if (prop.lockedInWater) {
-            prop.floating = false;
-            prop.waterSurfaceY = null;
-            prop.onGround = false;
-            prop.vy += 1.05 * dt;
-            prop.y += prop.vy * dt;
-          } else {
-            prop.floating = false;
-            prop.waterSurfaceY = null;
-            prop.tiltVel = 0;
-            prop.tilt = (prop.tilt || 0) * Math.pow(0.05, dt);
+          prop.floating = false;
+          prop.lockedInWater = false;
+          prop.waterSurfaceY = null;
+          prop.tiltVel = 0;
+          prop.tilt = (prop.tilt || 0) * Math.pow(0.05, dt);
 
-            if (!prop.onGround || !hasFloorAhead(prop, prop.x)) {
-              prop.onGround = false; prop.vy += 0.88 * dt;
-            }
-            const nextY = prop.y + prop.vy * dt;
-            const sup = findSupportingSurface(prop.x, nextY, prop.vy, 0.020, true);
-            if (sup) { prop.y = sup.y; prop.vy = 0; prop.onGround = true; }
-            else { prop.y = nextY; prop.onGround = false; }
+          if (!prop.onGround || !hasFloorAhead(prop, prop.x)) {
+            prop.onGround = false; prop.vy += 0.88 * dt;
           }
+          const nextY = prop.y + prop.vy * dt;
+          const sup = findSupportingSurface(prop.x, nextY, prop.vy, 0.020, true);
+          if (sup) { prop.y = sup.y; prop.vy = 0; prop.onGround = true; }
+          else { prop.y = nextY; prop.onGround = false; }
         }
 
         if (towProp && towProp.id === prop.id) {
           if (prop.lockedInWater || prop.floating || p.inWater) {
-            breakThreadAt(prop, p.inWater ? 'Im Wasser · Schieben aus' : 'Im Wasser · Kein Herausziehen');
+            breakThreadAt(prop, p.inWater ? 'Im Wasser · Schieben aus' : 'Im Wasser · Fixiert');
             towProp = null;
           } else {
             const curDist = Math.hypot(p.x - prop.x, (p.y - 0.008) - (prop.y - prop.hNorm * 0.5));
@@ -1947,21 +1991,15 @@
             p.onGround = false;
           }
 
-          // Versuch, auf einen Wasser-Block zu kommen, lässt WiFilo im Wasser ersaufen
           const hitWater = findWaterAt(p.x, p.y + 0.004);
-          const onWaterBlockAttempt = isTryingToStepOnWaterBlock(p.x, p.y);
-          if ((hitWater && p.y >= hitWater.yTop - 0.002) || onWaterBlockAttempt) {
-            p.onGround = false;
+          if (hitWater && p.y >= hitWater.yTop - 0.002 && !p.onGround) {
             if (!p.inWater) {
               p.inWater = true;
               p.waterDrownTimer = 0;
               p.waterSavedFlat = false;
               p.towingId = null;
               p.pushingProp = false;
-              const toastText = onWaterBlockAttempt && !hitWater
-                ? '💧 Auf Wasser-Block → Ersaufen!'
-                : '🌊 Im Wasser! Schieben aus · 2s → FLACH';
-              showToast(toastText, p.x, p.y - 0.024, '#ff6f91');
+              showToast('🌊 Im Wasser! Schieben aus · 2s → FLACH', p.x, p.y - 0.024, '#ff6f91');
             }
             p.vy = Math.min(p.vy * 0.72, 0.035);
             p.waterDrownTimer += dt;
@@ -2015,7 +2053,7 @@
         else if (currentLevel === 0) {
           if (p.y < 0.34) statusBadge.textContent = 'L0 · Oben · Knäuel & Mond';
           else if (p.y < 0.56) statusBadge.textContent = 'L0 · Mitte · Hoch-Seil';
-          else if (p.x > 0.60 && p.y > 0.80) statusBadge.textContent = 'L0 · 🌊 Block schieben · Weg frei';
+          else if (p.x > 0.60 && p.y > 0.80) statusBadge.textContent = 'L0 · ⚓ Wasser-Block fixiert & rollbar';
           else if (p.x > 0.44) statusBadge.textContent = 'L0 · Unten · Leitern & Wippe';
           else statusBadge.textContent = 'L0 · 3×2 Map · Basis';
         } else if (p.y < 0.25) statusBadge.textContent = `${lvl.name} · Gipfel`;
@@ -2509,7 +2547,6 @@
         const byTop = byBottom - bh;
         const isTowed = !p.echoMorphActive && prop.id === p.towingId;
         const isNear = !prop.lockedInWater && !prop.floating && !p.cloaked && !p.echoMorphActive && Math.hypot(prop.x - p.x, (prop.y - prop.hNorm * 0.5) - (p.y - 0.009)) <= THREAD_GRAB_DIST;
-        const tiltRatio = Math.min(1, Math.abs(prop.tilt || 0) / CAPSIZE_TILT_LIMIT);
         const tiltRad = prop.floating ? (prop.tilt || 0) * 1.15 : (prop.tilt || 0) * 0.25;
 
         ctx.save();
@@ -2520,8 +2557,8 @@
           ctx.fillStyle = 'rgba(255, 77, 109, 0.22)';
           ctx.strokeStyle = '#ff4d6d';
         } else if (prop.floating) {
-          ctx.fillStyle = tiltRatio > 0.68 ? 'rgba(255, 209, 102, 0.26)' : 'rgba(111, 208, 255, 0.24)';
-          ctx.strokeStyle = tiltRatio > 0.68 ? '#ffd166' : '#6fd0ff';
+          ctx.fillStyle = 'rgba(74, 222, 128, 0.22)';
+          ctx.strokeStyle = '#4ade80';
         } else {
           ctx.fillStyle = isTowed ? 'rgba(255, 209, 102, 0.26)' : 'rgba(111, 208, 255, 0.14)';
           ctx.strokeStyle = isTowed ? '#ffd166' : (isNear ? '#6fd0ff' : 'rgba(111, 208, 255, 0.65)');
@@ -2529,13 +2566,10 @@
         ctx.lineWidth = isTowed ? 2.4 : 1.8;
         ctx.beginPath(); ctx.roundRect(-bw * 0.5, -bh * 0.5, bw, bh, 4); ctx.fill(); ctx.stroke();
 
-        // Weg-Markierung für Blöcke im Wasser, über die weitere Blöcke geschoben werden können
         if (prop.floating && !prop.capsized) {
-          ctx.strokeStyle = 'rgba(74, 222, 128, 0.72)';
-          ctx.setLineDash([3, 2]);
-          ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.moveTo(-bw * 0.36, -bh * 0.24); ctx.lineTo(bw * 0.36, -bh * 0.24); ctx.stroke();
-          ctx.setLineDash([]);
+          ctx.strokeStyle = 'rgba(74, 222, 128, 0.85)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(-bw * 0.38, -bh * 0.25); ctx.lineTo(bw * 0.38, -bh * 0.25); ctx.stroke();
         }
 
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)'; ctx.lineWidth = 1.2;
